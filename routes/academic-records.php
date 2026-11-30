@@ -51,6 +51,10 @@ Route::post('/documents/{document}/verify', [GuidanceDashboardController::class,
     ->name('documents.verify');
 Route::post('/documents/{document}/unverify', [GuidanceDashboardController::class, 'unverifyDocument'])
     ->name('documents.unverify');
+Route::post('/documents/{document}/status', [GuidanceDashboardController::class, 'updateDocumentChecklistStatus'])
+    ->name('documents.status.update');
+Route::post('/documents/status/bulk', [GuidanceDashboardController::class, 'bulkUpdateDocumentChecklistStatus'])
+    ->name('documents.status.bulk-update');
 Route::post('/documents/{document}/reject', [GuidanceDashboardController::class, 'rejectDocument'])
     ->name('documents.reject');
 Route::get('/documents/{document}/view', [GuidanceDashboardController::class, 'viewDocument'])

@@ -186,12 +186,13 @@
                             </svg>
                             <span class="font-semibold">Rooms</span>
                         </a> --}}
-                        <a href="{{ route('principal.movement-reason-config.index') }}" class="sidebar-link {{ request()->routeIs('principal.movement-reason-config.*') ? 'active' : '' }}">
+                        {{-- Movement Reasons is temporarily hidden; keep the page and routes available. --}}
+                        {{-- <a href="{{ route('principal.movement-reason-config.index') }}" class="sidebar-link {{ request()->routeIs('principal.movement-reason-config.*') ? 'active' : '' }}">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l3.414 3.414A1 1 0 0117 7.414V19a2 2 0 01-2 2z"></path>
                             </svg>
                             <span class="font-semibold">Movement Reasons</span>
-                        </a>
+                        </a> --}}
                         <a href="{{ route('principal.document-return-reason-config.index') }}" class="sidebar-link {{ request()->routeIs('principal.document-return-reason-config.*') ? 'active' : '' }}">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0117 8.414V19a2 2 0 01-2 2z"></path>

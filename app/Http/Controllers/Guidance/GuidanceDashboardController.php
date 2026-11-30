@@ -649,9 +649,9 @@ class GuidanceDashboardController extends Controller
                 ? EnrollmentDocumentCompletion::promoteWhenReady($document->student, $user)
                 : null;
 
-            $message = 'Document verified successfully.';
+            $message = 'Document marked as submitted.';
             if ($promoted === EnrollmentStatus::ENROLLED) {
-                $message = 'Document verified successfully. Required documents are complete, so the student is now enrolled.';
+                $message = 'Document marked as submitted. Required documents are complete, so the student is now enrolled.';
             }
 
             return $this->redirectToEnrollmentDocuments($document, $request, [
@@ -661,6 +661,120 @@ class GuidanceDashboardController extends Controller
             return $this->redirectToEnrollmentDocuments($document, $request, [])
                 ->withErrors(['error' => 'Failed to verify document: '.$e->getMessage()]);
         }
+    }
+
+    public function updateDocumentChecklistStatus(Request $request, StudentDocument $document): RedirectResponse
+    {
+        $validated = $request->validate([
+            'document_status_ID' => ['required', 'integer', Rule::exists('document_statuses', 'document_status_ID')],
+            'return_reason_ID' => ['nullable', 'integer', Rule::exists('document_return_reasons', 'reason_ID')],
+            'return_reason_detail' => ['nullable', 'string', 'max:1000'],
+            'from_section' => ['nullable', 'integer'],
+        ]);
+
+        $status = DocumentStatus::query()->findOrFail($validated['document_status_ID']);
+        $returnReason = ! empty($validated['return_reason_ID'])
+            ? DocumentReturnReason::query()->findOrFail($validated['return_reason_ID'])
+            : null;
+
+        if ($status->slug === DocumentStatus::RETURNED && ! $returnReason) {
+            throw ValidationException::withMessages([
+                'return_reason_ID' => 'Choose a reason when a document is returned.',
+            ]);
+        }
+        if ($status->slug === DocumentStatus::RETURNED && strcasecmp($returnReason?->name ?? '', 'Other') === 0 && blank($validated['return_reason_detail'] ?? null)) {
+            throw ValidationException::withMessages([
+                'return_reason_detail' => 'Provide the specific return reason when Other is selected.',
+            ]);
+        }
+
+        $isPending = $status->slug === DocumentStatus::PENDING;
+        $document->update([
+            'document_status_ID' => $status->document_status_ID,
+            'date_verified' => $isPending ? null : now(),
+            'verified_by' => $isPending ? null : $request->user()->staff_id,
+            'return_reason_ID' => $status->slug === DocumentStatus::RETURNED
+                ? $validated['return_reason_ID']
+                : null,
+            'return_reason_detail' => $status->slug === DocumentStatus::RETURNED
+                ? ($validated['return_reason_detail'] ?? null)
+                : null,
+        ]);
+
+        $document->loadMissing('student');
+        $document->student?->notify(new DocumentStatusUpdated($document));
+
+        $promoted = $status->slug === DocumentStatus::VERIFIED && $document->student
+            ? EnrollmentDocumentCompletion::promoteWhenReady($document->student, $request->user())
+            : null;
+
+        $message = match ($status->slug) {
+            DocumentStatus::VERIFIED => 'Document marked as submitted.',
+            DocumentStatus::RETURNED => 'Document marked as returned.',
+            default => 'Document status updated to Pending.',
+        };
+
+        if ($promoted === EnrollmentStatus::ENROLLED) {
+            $message .= ' Required documents are complete, so the student is now enrolled.';
+        }
+
+        return $this->redirectToEnrollmentDocuments($document, $request, ['success' => $message]);
+    }
+
+    public function bulkUpdateDocumentChecklistStatus(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'enrollment_ID' => ['required', 'integer', Rule::exists('enrollments', 'enrollment_ID')],
+            'document_ids' => ['required', 'array', 'min:1'],
+            'document_ids.*' => ['required', 'integer', 'distinct', Rule::exists('student_documents', 'doc_ID')],
+            'document_status_ID' => ['required', 'integer', Rule::exists('document_statuses', 'document_status_ID')],
+            'return_reason_ID' => ['nullable', 'integer', Rule::exists('document_return_reasons', 'reason_ID')],
+            'return_reason_detail' => ['nullable', 'string', 'max:1000'],
+            'from_section' => ['nullable', 'integer'],
+        ]);
+
+        $enrollment = Enrollment::query()->with('student')->findOrFail($validated['enrollment_ID']);
+        $status = DocumentStatus::query()->findOrFail($validated['document_status_ID']);
+        $returnReason = ! empty($validated['return_reason_ID'])
+            ? DocumentReturnReason::query()->findOrFail($validated['return_reason_ID'])
+            : null;
+
+        if ($status->slug === DocumentStatus::RETURNED && ! $returnReason) {
+            throw ValidationException::withMessages(['return_reason_ID' => 'Choose a reason when documents are returned.']);
+        }
+        if ($status->slug === DocumentStatus::RETURNED && strcasecmp($returnReason?->name ?? '', 'Other') === 0 && blank($validated['return_reason_detail'] ?? null)) {
+            throw ValidationException::withMessages(['return_reason_detail' => 'Provide the specific return reason when Other is selected.']);
+        }
+
+        $documents = StudentDocument::query()
+            ->where('student_ID', $enrollment->student_ID)
+            ->whereIn('doc_ID', $validated['document_ids'])
+            ->get();
+
+        if ($documents->count() !== count($validated['document_ids'])) {
+            throw ValidationException::withMessages(['document_ids' => 'One or more selected documents do not belong to this student.']);
+        }
+
+        $isPending = $status->slug === DocumentStatus::PENDING;
+        foreach ($documents as $document) {
+            $document->update([
+                'document_status_ID' => $status->document_status_ID,
+                'date_verified' => $isPending ? null : now(),
+                'verified_by' => $isPending ? null : $request->user()->staff_id,
+                'return_reason_ID' => $status->slug === DocumentStatus::RETURNED ? $returnReason?->reason_ID : null,
+                'return_reason_detail' => $status->slug === DocumentStatus::RETURNED ? ($validated['return_reason_detail'] ?? null) : null,
+            ]);
+            $document->loadMissing('student');
+            $document->student?->notify(new DocumentStatusUpdated($document));
+        }
+
+        $promoted = $status->slug === DocumentStatus::VERIFIED && $enrollment->student
+            ? EnrollmentDocumentCompletion::promoteWhenReady($enrollment->student, $request->user())
+            : null;
+        $message = $documents->count().' document(s) updated to '.$status->name.'.';
+        if ($promoted === EnrollmentStatus::ENROLLED) $message .= ' Required documents are complete, so the student is now enrolled.';
+
+        return $this->redirectToEnrollmentShow($enrollment, $request, ['success' => $message], 'documents');
     }
 
     public function bulkVerifyDocuments(BulkVerifyStudentDocumentsRequest $request): RedirectResponse
@@ -734,7 +848,7 @@ class GuidanceDashboardController extends Controller
             $document->student?->notify(new DocumentStatusUpdated($document));
 
             return $this->redirectToEnrollmentDocuments($document, $request, [
-                'success' => 'Document unverified. The student can now replace it.',
+                'success' => 'Document marked as not submitted.',
             ]);
         } catch (\Exception $e) {
             return $this->redirectToEnrollmentDocuments($document, $request, [])
@@ -1167,13 +1281,38 @@ class GuidanceDashboardController extends Controller
             'placementStatus',
         ]);
 
-        // Get student documents
+        // Student uploads are currently disabled. Keep one status-backed checklist
+        // item per enrollment document type so Guidance can record physical copies.
+        $documentTypes = DocumentType::query()
+            ->where('slug', '!=', DocumentType::ID_PHOTO)
+            ->orderBy('sort_order')
+            ->get(['document_type_ID', 'slug']);
+
+        $existingDocumentTypeIds = StudentDocument::query()
+            ->where('student_ID', $enrollment->student_ID)
+            ->pluck('document_type_ID')
+            ->filter()
+            ->all();
+
+        foreach ($documentTypes as $documentType) {
+            if (! in_array($documentType->document_type_ID, $existingDocumentTypeIds, true)) {
+                StudentDocument::query()->create([
+                    'student_ID' => $enrollment->student_ID,
+                    'document_type_ID' => $documentType->document_type_ID,
+                    'status' => DocumentStatus::PENDING,
+                ]);
+            }
+        }
+
         $documents = StudentDocument::query()
-            ->with('returnReason')
+            ->with(['documentStatus', 'documentType', 'returnReason'])
             ->where('student_ID', $enrollment->student_ID)
             ->where('doc_type', '!=', DocumentType::ID_PHOTO)
-            ->orderBy('created_at', 'desc')
-            ->get();
+            ->latest('created_at')
+            ->get()
+            ->unique('doc_type')
+            ->sortBy(fn (StudentDocument $document) => $document->documentType?->sort_order ?? PHP_INT_MAX)
+            ->values();
 
         $syId = $enrollment->SY_ID;
         $sections = Section::query()
@@ -1203,6 +1342,7 @@ class GuidanceDashboardController extends Controller
         return view('users.guidance.enrollments.show', [
             'enrollment' => $enrollment,
             'documents' => $documents,
+            'documentStatuses' => DocumentStatus::query()->orderBy('sort_order')->get(),
             'documentReturnReasons' => DocumentReturnReason::query()->orderBy('name')->get(),
             'sections' => $sections,
             'returnSection' => $returnSection,

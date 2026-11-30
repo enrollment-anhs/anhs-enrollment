@@ -331,6 +331,12 @@ Route::middleware(['auth', 'verified', 'force_password'])->group(function () {
     Route::post('/guidance/documents/{document}/unverify', [GuidanceDashboardController::class, 'unverifyDocument'])
         ->middleware('guidance')
         ->name('guidance.documents.unverify');
+    Route::post('/guidance/documents/{document}/status', [GuidanceDashboardController::class, 'updateDocumentChecklistStatus'])
+        ->middleware('guidance')
+        ->name('guidance.documents.status.update');
+    Route::post('/guidance/documents/status/bulk', [GuidanceDashboardController::class, 'bulkUpdateDocumentChecklistStatus'])
+        ->middleware('guidance')
+        ->name('guidance.documents.status.bulk-update');
     Route::post('/guidance/documents/{document}/reject', [GuidanceDashboardController::class, 'rejectDocument'])
         ->middleware('guidance')
         ->name('guidance.documents.reject');

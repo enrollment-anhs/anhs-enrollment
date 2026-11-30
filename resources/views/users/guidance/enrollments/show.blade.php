@@ -588,133 +588,68 @@ $currentStepIndex = $stepIndexes[$activeStep ?? ''] ?? 0;
 
 <div id="detail-documents" class="guidance-detail-section {{ $currentStepIndex === 4 ? 'active' : '' }} space-y-6 px-6 py-6" data-guidance-section>
     @php
-        $pendingDocuments = isset($documents) ? $documents->where('status', 'pending') : collect();
-        $documentReturnReasons = $documentReturnReasons ?? collect();
+        $submittedDocuments = isset($documents) ? $documents->where('status', 'verified')->count() : 0;
+        $documentCount = isset($documents) ? $documents->count() : 0;
     @endphp
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h2 class="{{ $headingClass }} !mb-1">Supporting Enrollment Documents</h2>
-            <p class="text-sm text-gray-500">Guidance can review, verify, return, or unverify the student's uploaded requirements here.</p>
+            <h2 class="{{ $headingClass }} !mb-1">Enrollment Document Checklist</h2>
+            <p class="text-sm text-gray-500">Mark each requirement once the student submits its physical copy to Guidance.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            @if($pendingDocuments->isNotEmpty())
-            <form id="bulk-verify-form" action="{{ route(\App\Support\AcademicPortal::routeName('guidance.documents.bulk-verify')) }}" method="POST" class="document-action-form inline" data-confirm-title="Verify selected documents?" data-confirm-message="The selected documents will be marked as verified.">
-                @csrf
-                <input type="hidden" name="enrollment_ID" value="{{ $enrollment->enrollment_ID }}">
-                @if ($fromSectionId)
-                    <input type="hidden" name="from_section" value="{{ $fromSectionId }}">
-                @endif
-                <button type="submit" id="bulk-verify-submit" disabled class="rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wide text-white bg-green-600 hover:bg-green-700 transition-colors disabled:cursor-not-allowed disabled:bg-green-600/50">
-                    Verify selected
-                </button>
-            </form>
-            @endif
+        <div class="flex items-center gap-2">
+            <button type="button" id="bulkDocumentStatusTrigger" data-bulk-status-action="{{ route(\App\Support\AcademicPortal::routeName('guidance.documents.status.bulk-update')) }}" disabled class="inline-flex h-9 items-center rounded-lg bg-[#296374] px-3 text-xs font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">Update selected</button>
             <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-slate-100 text-slate-700">
-                {{ isset($documents) ? $documents->count() : 0 }} uploaded
+                {{ $submittedDocuments }}/{{ $documentCount }} submitted
             </span>
         </div>
     </div>
 
-    @if(isset($documents) && $documents->isNotEmpty())
     <div class="overflow-x-auto rounded-xl border border-gray-200">
         <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-slate-50 text-left text-xs font-bold uppercase tracking-wide text-slate-600">
                 <tr>
-                    <th class="w-12 px-4 py-3">
-                        <input type="checkbox" id="select-all-documents" class="h-4 w-4 rounded border-gray-300 text-[#296374] focus:ring-[#296374]" aria-label="Select all pending documents" title="Select all pending documents" @disabled($pendingDocuments->isEmpty())>
-                    </th>
+                    <th class="w-12 px-4 py-3"><input type="checkbox" id="selectAllDocumentStatuses" class="h-4 w-4 rounded border-gray-300 text-[#296374] focus:ring-[#296374]" aria-label="Select all documents"></th>
                     <th class="px-4 py-3">Document</th>
-                    <th class="px-4 py-3">Uploaded</th>
                     <th class="px-4 py-3">Status</th>
-                    <th class="px-4 py-3">Remarks</th>
-                    <th class="px-4 py-3 text-left">Actions</th>
+                    <th class="px-4 py-3">Return reason</th>
+                    <th class="px-4 py-3">Last updated</th>
+                    <th class="px-4 py-3 text-right">Action</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 bg-white">
-        @foreach($documents as $doc)
-        <tr class="align-middle hover:bg-slate-50/70">
-            <td class="px-4 py-4">
-                @if(($doc->status ?? '') === 'pending')
-                <input type="checkbox" form="bulk-verify-form" name="document_ids[]" value="{{ $doc->doc_ID }}" class="document-verify-checkbox h-4 w-4 rounded border-gray-300 text-[#296374] focus:ring-[#296374]" aria-label="Select document">
-                @endif
-            </td>
-            <td class="px-4 py-4 font-semibold text-[#296374]">{{ $documentLabels[$doc->doc_type] ?? ucwords(str_replace('_', ' ', $doc->doc_type ?? 'document')) }}</td>
-            <td class="px-4 py-4 whitespace-nowrap text-xs text-gray-600">{{ $doc->date_uploaded?->format('M d, Y h:i A') ?? '-' }}</td>
-            <td class="px-4 py-4">
-                @if(($doc->status ?? '') === 'verified')
-                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold bg-green-100 text-green-800">Verified</span>
-                @elseif(($doc->status ?? '') === 'returned')
-                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold bg-red-100 text-red-800">Returned</span>
-                @else
-                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold bg-amber-100 text-amber-800">Pending</span>
-                @endif
-            </td>
-            <td class="px-4 py-4 text-xs text-gray-600">
-                @if(($doc->status ?? '') === 'returned' && $doc->returnReason)
-                    <span class="text-red-700">{{ $doc->returnReason->name }}</span>
-                @elseif($doc->date_verified)
-                    Reviewed {{ $doc->date_verified->format('M d, Y h:i A') }}
-                @else
-                    Awaiting review
-                @endif
-            </td>
-            <td class="px-4 py-4">
-                <div class="grid w-max grid-cols-[repeat(3,6rem)] items-center gap-2">
-
-            @if($doc->file_path)
-            <a href="{{ route(\App\Support\AcademicPortal::routeName('guidance.documents.view'), $doc) }}"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="inline-flex h-9 w-full items-center justify-center gap-1 rounded-lg border border-[#296374]/20 px-3 text-xs font-bold uppercase tracking-wide text-[#296374] hover:bg-[#296374]/5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-                </svg>
-                View
-            </a>
-            @else
-            <span class="text-xs text-gray-500">No file attached.</span>
-            @endif
-
-            @if(($doc->status ?? '') === 'pending')
-                <form action="{{ route(\App\Support\AcademicPortal::routeName('guidance.documents.verify'), $doc) }}" method="POST" class="document-action-form inline" data-confirm-title="Verify document?" data-confirm-message="This marks the document as verified.">
-                    @csrf
-                    @if ($fromSectionId)
-                        <input type="hidden" name="from_section" value="{{ $fromSectionId }}">
-                    @endif
-                    <button type="submit" class="h-9 w-full rounded-lg px-3 text-xs font-bold uppercase tracking-wide text-white bg-green-600 hover:bg-green-700 transition-colors">
-                        Verify
-                    </button>
-                </form>
-                <button type="button"
-                    data-return-document-id="{{ $doc->doc_ID }}"
-                    data-return-action="{{ route(\App\Support\AcademicPortal::routeName('guidance.documents.reject'), $doc) }}"
-                    class="document-return-trigger h-9 w-full rounded-lg px-3 text-xs font-bold uppercase tracking-wide text-white bg-red-600 hover:bg-red-700 transition-colors">
-                    Return
-                </button>
-            @elseif($doc->isVerified())
-                <form action="{{ route(\App\Support\AcademicPortal::routeName('guidance.documents.unverify'), $doc) }}" method="POST" class="document-action-form inline" data-confirm-title="Unverify document?" data-confirm-message="The student will be able to replace this document.">
-                    @csrf
-                    @if ($fromSectionId)
-                        <input type="hidden" name="from_section" value="{{ $fromSectionId }}">
-                    @endif
-                    <button type="submit" class="h-9 w-full rounded-lg px-3 text-xs font-bold uppercase tracking-wide text-white bg-amber-600 hover:bg-amber-700 transition-colors">
-                        Unverify
-                    </button>
-                </form>
-            @endif
-                </div>
-            </td>
-        </tr>
-        @endforeach
+                @foreach($documents as $doc)
+                    @php($isSubmitted = $doc->isVerified())
+                    <tr class="align-middle hover:bg-slate-50/70">
+                        <td class="px-4 py-4"><input type="checkbox" class="document-status-checkbox h-4 w-4 rounded border-gray-300 text-[#296374] focus:ring-[#296374]" value="{{ $doc->doc_ID }}" aria-label="Select {{ $doc->documentType?->name ?? 'document' }}"></td>
+                        <td class="px-4 py-4 font-semibold text-[#296374]">{{ $doc->documentType?->name ?? $documentLabels[$doc->doc_type] ?? ucwords(str_replace('_', ' ', $doc->doc_type ?? 'document')) }}</td>
+                        <td class="px-4 py-4">
+                            <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold {{ $doc->status === 'verified' ? 'bg-green-100 text-green-800' : ($doc->status === 'returned' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800') }}">{{ $isSubmitted ? 'Submitted' : ($doc->documentStatus?->name ?? 'Pending') }}</span>
+                        </td>
+                        <td class="px-4 py-4 text-xs text-gray-600">
+                            @if ($doc->status === 'returned' && $doc->returnReason)
+                                <span class="font-semibold text-red-700">{{ $doc->returnReason->name }}</span>
+                                @if ($doc->return_reason_detail)<p class="mt-1 max-w-xs whitespace-normal">{{ $doc->return_reason_detail }}</p>@endif
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td class="px-4 py-4 whitespace-nowrap text-xs text-gray-600">{{ $doc->date_verified?->format('M d, Y h:i A') ?? '—' }}</td>
+                        <td class="px-4 py-4 text-right">
+                            <button type="button"
+                                class="document-status-trigger inline-flex h-9 items-center justify-center rounded-lg border border-[#296374]/20 px-3 text-xs font-bold text-[#296374] transition hover:bg-[#296374]/5"
+                                data-status-action="{{ route(\App\Support\AcademicPortal::routeName('guidance.documents.status.update'), $doc) }}"
+                                data-document-name="{{ $doc->documentType?->name ?? 'Document' }}"
+                                data-document-status-id="{{ $doc->document_status_ID }}"
+                                data-return-reason-id="{{ $doc->return_reason_ID }}"
+                                data-return-reason-detail="{{ $doc->return_reason_detail }}">
+                                Update status
+                            </button>
+                        </td>
+                    </tr>
+                @endforeach
             </tbody>
         </table>
     </div>
-    @else
-    <div class="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-8 text-center">
-        <p class="text-sm font-semibold text-gray-700">No supporting documents uploaded yet.</p>
-        <p class="text-xs text-gray-500 mt-1">The guidance office will see uploaded requirements here once the student submits them.</p>
-    </div>
-    @endif
 </div>
 @endif
 
@@ -842,6 +777,11 @@ $currentStepIndex = $stepIndexes[$activeStep ?? ''] ?? 0;
         var requestedStep = params.get('step');
         var initialStep = Object.prototype.hasOwnProperty.call(stepMap, requestedStep) ? stepMap[requestedStep] : 0;
         setActive(initialStep, false);
+        if (requestedStep) {
+            window.requestAnimationFrame(function() {
+                document.getElementById('detail-' + requestedStep)?.scrollIntoView({ block: 'start' });
+            });
+        }
 
         if (detailNavigation.length && 'IntersectionObserver' in window) {
             var sectionObserver = new IntersectionObserver(function(entries) {
@@ -916,62 +856,106 @@ $currentStepIndex = $stepIndexes[$activeStep ?? ''] ?? 0;
             });
         });
 
-        var returnModal = document.getElementById('documentReturnModal');
-        var returnForm = document.getElementById('documentReturnForm');
+        var statusModal = document.getElementById('documentStatusModal');
+        var statusForm = document.getElementById('documentStatusForm');
+        var statusSelect = document.getElementById('document_status_ID');
+        var statusDocumentName = document.getElementById('documentStatusName');
+        var returnReasonField = document.getElementById('documentReturnReasonField');
         var returnReason = document.getElementById('document_return_reason_ID');
-        var returnCancel = document.getElementById('documentReturnCancel');
+        var returnReasonDetailField = document.getElementById('documentReturnReasonDetailField');
+        var returnReasonDetail = document.getElementById('document_return_reason_detail');
+        var statusEnrollmentId = document.getElementById('documentStatusEnrollmentId');
+        var statusBulkIds = document.getElementById('documentStatusBulkIds');
+        var statusCancel = document.getElementById('documentStatusCancel');
 
-        function openReturnModal(action) {
-            if (!returnModal || !returnForm) return;
-            returnForm.action = action;
-            returnModal.classList.remove('hidden');
-            returnModal.classList.add('flex');
-            if (returnReason) {
-                returnReason.focus();
-            }
+        function syncReturnReason() {
+            var selected = statusSelect?.options[statusSelect.selectedIndex];
+            var isReturned = selected?.dataset.slug === 'returned';
+            returnReasonField?.classList.toggle('hidden', !isReturned);
+            if (returnReason) returnReason.required = Boolean(isReturned);
+            syncOtherReturnReason();
         }
 
-        function closeReturnModal() {
-            if (!returnModal) return;
-            returnModal.classList.add('hidden');
-            returnModal.classList.remove('flex');
+        function syncOtherReturnReason() {
+            var selected = returnReason?.options[returnReason.selectedIndex];
+            var isOther = !returnReasonField?.classList.contains('hidden') && selected?.dataset.isOther === 'true';
+            returnReasonDetailField?.classList.toggle('hidden', !isOther);
+            if (returnReasonDetail) returnReasonDetail.required = Boolean(isOther);
         }
 
-        document.querySelectorAll('.document-return-trigger').forEach(function(button) {
-            button.addEventListener('click', function() {
-                var hiddenId = document.getElementById('returning_document_id');
-                if (hiddenId) {
-                    hiddenId.value = button.getAttribute('data-return-document-id') || '';
-                }
-                openReturnModal(button.getAttribute('data-return-action'));
-            });
+        function openStatusModal(button) {
+            if (!statusModal || !statusForm) return;
+            statusForm.action = button.dataset.statusAction || '';
+            statusEnrollmentId.disabled = true;
+            statusBulkIds.innerHTML = '';
+            if (statusDocumentName) statusDocumentName.textContent = button.dataset.documentName || 'this document';
+            if (statusSelect) statusSelect.value = button.dataset.documentStatusId || '';
+            if (returnReason) returnReason.value = button.dataset.returnReasonId || '';
+            if (returnReasonDetail) returnReasonDetail.value = button.dataset.returnReasonDetail || '';
+            syncReturnReason();
+            statusModal.classList.remove('hidden');
+            statusModal.classList.add('flex');
+            statusSelect?.focus();
+        }
+
+        function closeStatusModal() {
+            statusModal?.classList.add('hidden');
+            statusModal?.classList.remove('flex');
+        }
+
+        document.querySelectorAll('.document-status-trigger').forEach(function(button) {
+            button.addEventListener('click', function() { openStatusModal(button); });
         });
+        statusSelect?.addEventListener('change', syncReturnReason);
+        returnReason?.addEventListener('change', syncOtherReturnReason);
 
-        returnCancel?.addEventListener('click', closeReturnModal);
-        returnModal?.addEventListener('click', function(event) {
-            if (event.target === returnModal) {
-                closeReturnModal();
+        var statusCheckboxes = Array.prototype.slice.call(document.querySelectorAll('.document-status-checkbox'));
+        var selectAllStatuses = document.getElementById('selectAllDocumentStatuses');
+        var bulkStatusTrigger = document.getElementById('bulkDocumentStatusTrigger');
+
+        function selectedStatusDocuments() {
+            return statusCheckboxes.filter(function(checkbox) { return checkbox.checked; });
+        }
+        function syncBulkStatusSelection() {
+            var selected = selectedStatusDocuments();
+            if (bulkStatusTrigger) bulkStatusTrigger.disabled = selected.length === 0;
+            if (selectAllStatuses) {
+                selectAllStatuses.checked = selected.length > 0 && selected.length === statusCheckboxes.length;
+                selectAllStatuses.indeterminate = selected.length > 0 && selected.length < statusCheckboxes.length;
             }
+        }
+        selectAllStatuses?.addEventListener('change', function() {
+            statusCheckboxes.forEach(function(checkbox) { checkbox.checked = selectAllStatuses.checked; });
+            syncBulkStatusSelection();
+        });
+        statusCheckboxes.forEach(function(checkbox) { checkbox.addEventListener('change', syncBulkStatusSelection); });
+        bulkStatusTrigger?.addEventListener('click', function() {
+            var selected = selectedStatusDocuments();
+            if (!selected.length || !statusModal || !statusForm) return;
+            statusForm.action = bulkStatusTrigger.dataset.bulkStatusAction || '';
+            statusEnrollmentId.disabled = false;
+            statusBulkIds.innerHTML = selected.map(function(checkbox) {
+                return '<input type="hidden" name="document_ids[]" value="' + checkbox.value + '">';
+            }).join('');
+            if (statusDocumentName) statusDocumentName.textContent = selected.length + ' selected document' + (selected.length === 1 ? '' : 's');
+            if (statusSelect) statusSelect.selectedIndex = 0;
+            if (returnReason) returnReason.value = '';
+            if (returnReasonDetail) returnReasonDetail.value = '';
+            syncReturnReason();
+            statusModal.classList.remove('hidden');
+            statusModal.classList.add('flex');
+            statusSelect?.focus();
+        });
+        syncBulkStatusSelection();
+        statusCancel?.addEventListener('click', closeStatusModal);
+        statusModal?.addEventListener('click', function(event) {
+            if (event.target === statusModal) closeStatusModal();
         });
         document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape' && !document.getElementById('document-action-modal') && returnModal && !returnModal.classList.contains('hidden')) {
-                closeReturnModal();
+            if (event.key === 'Escape' && !document.getElementById('document-action-modal') && statusModal && !statusModal.classList.contains('hidden')) {
+                closeStatusModal();
             }
         });
-
-        @if ($errors->has('return_reason_ID'))
-            var returningId = @json((string) old('returning_document_id'));
-            var trigger = returningId
-                ? document.querySelector('.document-return-trigger[data-return-document-id="' + returningId + '"]')
-                : document.querySelector('.document-return-trigger');
-            if (trigger) {
-                var hiddenId = document.getElementById('returning_document_id');
-                if (hiddenId) {
-                    hiddenId.value = returningId || trigger.getAttribute('data-return-document-id') || '';
-                }
-                openReturnModal(trigger.getAttribute('data-return-action'));
-            }
-        @endif
 
         var btn = document.getElementById('scroll-to-top');
         if (!btn) return;
@@ -990,37 +974,46 @@ $currentStepIndex = $stepIndexes[$activeStep ?? ''] ?? 0;
     });
 </script>
 
-<div id="documentReturnModal" class="guidance-modal fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/70 p-4 pt-24" role="dialog" aria-modal="true" aria-labelledby="documentReturnTitle">
+<div id="documentStatusModal" class="guidance-modal fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/70 p-4 pt-24" role="dialog" aria-modal="true" aria-labelledby="documentStatusTitle">
     <div class="mx-auto w-full max-w-md overflow-hidden rounded-lg border border-gray-300 bg-white shadow-2xl">
         <div class="border-b border-gray-300 bg-[#296374] px-6 py-4">
             <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">Documents</p>
-            <h3 id="documentReturnTitle" class="mt-1 text-lg font-bold tracking-tight text-white">Return document</h3>
+            <h3 id="documentStatusTitle" class="mt-1 text-lg font-bold tracking-tight text-white">Update document status</h3>
         </div>
-        <form id="documentReturnForm" method="POST" action="" class="document-action-form" data-confirm-title="Return document?" data-confirm-message="The student will be asked to resubmit this document.">
+        <form id="documentStatusForm" method="POST" action="">
             @csrf
             @if ($fromSectionId)
                 <input type="hidden" name="from_section" value="{{ $fromSectionId }}">
             @endif
-            <input type="hidden" id="returning_document_id" name="returning_document_id" value="{{ old('returning_document_id') }}">
+            <input type="hidden" id="documentStatusEnrollmentId" name="enrollment_ID" value="{{ $enrollment->enrollment_ID }}" disabled>
+            <span id="documentStatusBulkIds"></span>
             <div class="space-y-4 px-6 py-5">
-                <p class="text-sm leading-relaxed text-gray-600">Select a reason so the student knows why this document must be submitted again.</p>
+                <p class="text-sm leading-relaxed text-gray-600">Update the checklist status for <span id="documentStatusName" class="font-semibold text-gray-800">this document</span>.</p>
                 <div>
-                    <label for="document_return_reason_ID" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Return reason <span class="text-red-500">*</span></label>
-                    <select id="document_return_reason_ID" name="return_reason_ID" required
-                        class="h-10 w-full rounded-lg border bg-white px-3 text-sm text-gray-800 outline-none transition focus:border-[#296374] focus:ring-2 focus:ring-[#296374]/15 {{ $errors->has('return_reason_ID') ? 'border-red-300' : 'border-gray-200' }}">
-                        <option value="">Select a reason</option>
-                        @foreach (($documentReturnReasons ?? collect()) as $reason)
-                            <option value="{{ $reason->reason_ID }}" @selected((string) old('return_reason_ID') === (string) $reason->reason_ID)>{{ $reason->name }}</option>
+                    <label for="document_status_ID" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Status <span class="text-red-500">*</span></label>
+                    <select id="document_status_ID" name="document_status_ID" required class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none transition focus:border-[#296374] focus:ring-2 focus:ring-[#296374]/15">
+                        @foreach (($documentStatuses ?? collect()) as $status)
+                            <option value="{{ $status->document_status_ID }}" data-slug="{{ $status->slug }}">{{ $status->name }}</option>
                         @endforeach
                     </select>
-                    @error('return_reason_ID')
-                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
+                </div>
+                <div id="documentReturnReasonField" class="hidden">
+                    <label for="document_return_reason_ID" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Return reason <span class="text-red-500">*</span></label>
+                    <select id="document_return_reason_ID" name="return_reason_ID" class="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none transition focus:border-[#296374] focus:ring-2 focus:ring-[#296374]/15">
+                        <option value="">Select a reason</option>
+                        @foreach (($documentReturnReasons ?? collect()) as $reason)
+                            <option value="{{ $reason->reason_ID }}" data-is-other="{{ strcasecmp($reason->name, 'Other') === 0 ? 'true' : 'false' }}">{{ $reason->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div id="documentReturnReasonDetailField" class="hidden">
+                    <label for="document_return_reason_detail" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Specific reason <span class="text-red-500">*</span></label>
+                    <textarea id="document_return_reason_detail" name="return_reason_detail" rows="3" maxlength="1000" class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none transition focus:border-[#296374] focus:ring-2 focus:ring-[#296374]/15" placeholder="Describe why this document was returned."></textarea>
                 </div>
             </div>
             <div class="flex justify-end gap-2 border-t border-gray-200 bg-gray-50 px-6 py-4">
-                <button type="button" id="documentReturnCancel" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">Cancel</button>
-                <button type="submit" class="rounded-lg px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:opacity-95 bg-red-600 hover:bg-red-700">Return document</button>
+                <button type="button" id="documentStatusCancel" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">Cancel</button>
+                <button type="submit" class="rounded-lg bg-[#296374] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:opacity-95">Save status</button>
             </div>
         </form>
     </div>

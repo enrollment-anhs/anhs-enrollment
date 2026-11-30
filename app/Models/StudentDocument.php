@@ -33,6 +33,7 @@ class StudentDocument extends Model
         'date_verified',
         'verified_by',
         'return_reason_ID',
+        'return_reason_detail',
     ];
 
     /**

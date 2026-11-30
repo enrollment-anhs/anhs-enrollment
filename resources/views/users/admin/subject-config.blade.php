@@ -4,7 +4,7 @@
     $managementRoutePrefix = request()->routeIs('principal.*') ? 'principal.' : 'admin.';
 @endphp
 
-@section('title', 'Tracks, Clusters & Grade Levels')
+@section('title', 'Grade Levels, Tracks, Clusters & Electives')
 
 @push('toasts')
     <x-password-reset-toasts :include-errors="false" test-prefix="subject-config" />
@@ -13,21 +13,25 @@
 @section('content')
 @php
     $fieldClass = 'h-10 w-full rounded-lg border bg-white px-3 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-[#296374] focus:ring-2 focus:ring-[#296374]/15';
-    $subjectModalOpen = old('_form') === 'subject' && $errors->any();
+    $electiveModalOpen = old('_form') === 'elective' && $errors->any();
     $trackModalOpen = old('_form') === 'track' && $errors->any();
     $clusterModalOpen = old('_form') === 'cluster' && $errors->any();
     $gradeLevelModalOpen = old('_form') === 'grade_level' && $errors->any();
-    $requestedTab = request('tab', 'tracks');
-    $activeTab = ($subjectModalOpen || $gradeLevelModalOpen) ? 'grade-levels'
-        : ($trackModalOpen ? 'tracks'
-        : ($clusterModalOpen ? 'clusters'
-        : (in_array($requestedTab, ['tracks', 'clusters', 'grade-levels'], true) ? $requestedTab : 'tracks')));
+    $requestedTab = request('tab', 'grade-levels');
+    $activeTab = in_array($requestedTab, ['grade-levels', 'tracks', 'clusters', 'electives'], true)
+        ? $requestedTab
+        : 'grade-levels';
+
+    if ($clusterModalOpen) $activeTab = 'clusters';
+    if ($trackModalOpen) $activeTab = 'tracks';
+    if ($gradeLevelModalOpen) $activeTab = 'grade-levels';
+    if ($electiveModalOpen) $activeTab = 'electives';
 @endphp
 
 <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div>
-        <h1 class="text-2xl font-bold tracking-tight text-gray-800">Tracks, Clusters &amp; Grade Levels</h1>
-        <p class="mt-1 text-sm text-gray-500">Manage the enrollment structure for grade levels, tracks, and clusters.</p>
+        <h1 class="text-2xl font-bold tracking-tight text-gray-800">Grade Levels, Tracks, Clusters &amp; Electives</h1>
+        <p class="mt-1 text-sm text-gray-500">Manage grade levels, Senior High tracks and clusters, and cluster electives.</p>
     </div>
     <div>
         <button type="button" id="addTrackHeaderBtn" onclick="openTrackModal()"
@@ -36,10 +40,12 @@
             class="{{ $activeTab === 'clusters' ? 'inline-flex' : 'hidden' }} items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90" style="background-color: #296374;">Add Cluster</button>
         <button type="button" id="addGradeLevelHeaderBtn" onclick="openGradeLevelModal()"
             class="{{ $activeTab === 'grade-levels' ? 'inline-flex' : 'hidden' }} items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90" style="background-color: #296374;">Add Grade Level</button>
+        <button type="button" id="addElectiveHeaderBtn" onclick="openElectiveModal()"
+            class="{{ $activeTab === 'electives' ? 'inline-flex' : 'hidden' }} items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90" style="background-color: #296374;">Add Elective</button>
     </div>
 </div>
 
-@if ($errors->any() && ! in_array(old('_form'), ['track', 'cluster', 'subject'], true))
+@if ($errors->any() && ! in_array(old('_form'), ['track', 'cluster', 'elective'], true))
     <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
         @foreach ($errors->all() as $error)
             <p>{{ $error }}</p>
@@ -68,11 +74,11 @@
     </div>
     <div class="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-            <span class="text-sm font-bold">S</span>
+            <span class="text-sm font-bold">E</span>
         </div>
         <div>
-            <p class="text-xs font-medium text-gray-500">Subjects</p>
-            <p class="text-xl font-bold leading-tight text-gray-800">{{ number_format($totalSubjects) }}</p>
+            <p class="text-xs font-medium text-gray-500">Electives</p>
+            <p class="text-xl font-bold leading-tight text-gray-800">{{ number_format($totalElectiveCount) }}</p>
         </div>
     </div>
     <div class="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
@@ -80,32 +86,38 @@
             <span class="text-sm font-bold">A</span>
         </div>
         <div>
-            <p class="text-xs font-medium text-gray-500">Active subjects</p>
-            <p class="text-xl font-bold leading-tight text-gray-800">{{ number_format($activeSubjectCount) }}</p>
+            <p class="text-xs font-medium text-gray-500">Active electives</p>
+            <p class="text-xl font-bold leading-tight text-gray-800">{{ number_format($activeElectiveCount) }}</p>
         </div>
     </div>
 </div>
 
 <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
     <div class="border-b border-gray-100 px-3 pt-1">
-        <nav class="flex gap-1" role="tablist" aria-label="Tracks, clusters, and grade levels tabs">
+        <nav class="grid grid-cols-2 gap-1 sm:grid-cols-4" role="tablist" aria-label="Grade levels, tracks, clusters, and electives tabs">
+            <button type="button" id="grade-levelsTabBtn" onclick="switchSubjectConfigTab('grade-levels')" role="tab"
+                aria-selected="{{ $activeTab === 'grade-levels' ? 'true' : 'false' }}"
+                class="relative flex w-full justify-center px-4 py-3 text-sm font-semibold transition {{ $activeTab === 'grade-levels' ? 'text-[#296374]' : 'text-gray-500 hover:text-gray-700' }}">
+                Grade Levels
+                <span id="grade-levelsTabIndicator" class="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-[#296374] {{ $activeTab === 'grade-levels' ? '' : 'hidden' }}"></span>
+            </button>
             <button type="button" id="tracksTabBtn" onclick="switchSubjectConfigTab('tracks')" role="tab"
                 aria-selected="{{ $activeTab === 'tracks' ? 'true' : 'false' }}"
-                class="relative px-4 py-3 text-sm font-semibold transition {{ $activeTab === 'tracks' ? 'text-[#296374]' : 'text-gray-500 hover:text-gray-700' }}">
+                class="relative flex w-full justify-center px-4 py-3 text-sm font-semibold transition {{ $activeTab === 'tracks' ? 'text-[#296374]' : 'text-gray-500 hover:text-gray-700' }}">
                 Tracks
                 <span id="tracksTabIndicator" class="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-[#296374] {{ $activeTab === 'tracks' ? '' : 'hidden' }}"></span>
             </button>
             <button type="button" id="clustersTabBtn" onclick="switchSubjectConfigTab('clusters')" role="tab"
                 aria-selected="{{ $activeTab === 'clusters' ? 'true' : 'false' }}"
-                class="relative px-4 py-3 text-sm font-semibold transition {{ $activeTab === 'clusters' ? 'text-[#296374]' : 'text-gray-500 hover:text-gray-700' }}">
+                class="relative flex w-full justify-center px-4 py-3 text-sm font-semibold transition {{ $activeTab === 'clusters' ? 'text-[#296374]' : 'text-gray-500 hover:text-gray-700' }}">
                 Clusters
                 <span id="clustersTabIndicator" class="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-[#296374] {{ $activeTab === 'clusters' ? '' : 'hidden' }}"></span>
             </button>
-            <button type="button" id="grade-levelsTabBtn" onclick="switchSubjectConfigTab('grade-levels')" role="tab"
-                aria-selected="{{ $activeTab === 'grade-levels' ? 'true' : 'false' }}"
-                class="relative px-4 py-3 text-sm font-semibold transition {{ $activeTab === 'grade-levels' ? 'text-[#296374]' : 'text-gray-500 hover:text-gray-700' }}">
-                Grade Levels
-                <span id="grade-levelsTabIndicator" class="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-[#296374] {{ $activeTab === 'grade-levels' ? '' : 'hidden' }}"></span>
+            <button type="button" id="electivesTabBtn" onclick="switchSubjectConfigTab('electives')" role="tab"
+                aria-selected="{{ $activeTab === 'electives' ? 'true' : 'false' }}"
+                class="relative flex w-full justify-center px-4 py-3 text-sm font-semibold transition {{ $activeTab === 'electives' ? 'text-[#296374]' : 'text-gray-500 hover:text-gray-700' }}">
+                Electives
+                <span id="electivesTabIndicator" class="absolute inset-x-4 -bottom-px h-0.5 rounded-full bg-[#296374] {{ $activeTab === 'electives' ? '' : 'hidden' }}"></span>
             </button>
         </nav>
     </div>
@@ -161,14 +173,14 @@
         <div class="overflow-x-auto">
             <table class="w-full min-w-[640px] text-left">
                 <thead class="border-b border-gray-200 bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-                    <tr><th class="px-5 py-3">Cluster</th><th class="px-5 py-3">Track</th><th class="px-5 py-3">Subjects</th><th class="px-5 py-3 text-right">Actions</th></tr>
+                    <tr><th class="px-5 py-3">Cluster</th><th class="px-5 py-3">Track</th><th class="px-5 py-3">Electives</th><th class="px-5 py-3 text-right">Actions</th></tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-sm">
                     @forelse ($clusters as $cluster)
                         <tr class="hover:bg-slate-50/70">
                             <td class="px-5 py-3.5 font-semibold text-gray-800">{{ $cluster->name }}</td>
                             <td class="px-5 py-3.5 text-gray-600">{{ $cluster->track?->name ?? 'Unassigned' }}</td>
-                            <td class="px-5 py-3.5 text-gray-600">{{ number_format($cluster->subjects_count) }}</td>
+                            <td class="px-5 py-3.5 text-gray-600">{{ number_format($cluster->electives_count) }}</td>
                             <td class="px-5 py-3.5 text-right"><button type="button" onclick='openClusterModal(@json(['cluster_ID' => $cluster->cluster_ID, 'track_ID' => $cluster->track_ID, 'name' => $cluster->name]))' class="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-[#296374]" title="Edit cluster" aria-label="Edit {{ $cluster->name }}"><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button></td>
                         </tr>
                     @empty
@@ -183,10 +195,10 @@
         <div class="overflow-x-auto rounded-lg border border-gray-200"><table class="w-full min-w-[560px] text-left text-sm"><thead class="bg-gray-50 text-xs font-bold uppercase tracking-wide text-gray-500"><tr><th class="px-4 py-3">Grade Level</th><th class="px-4 py-3">School Level</th><th class="px-4 py-3 text-right">Actions</th></tr></thead><tbody class="divide-y divide-gray-100">@forelse($gradeLevels as $gradeLevel)<tr class="hover:bg-slate-50/70"><td class="px-4 py-3 font-semibold text-gray-800">{{ $gradeLevel->grade_label }}</td><td class="px-4 py-3 text-gray-600">{{ $gradeLevel->category }}</td><td class="px-4 py-2 text-right"><button type="button" onclick='openGradeLevelModal(@json(['grade_ID' => $gradeLevel->grade_ID, 'grade_label' => $gradeLevel->grade_label, 'category' => $gradeLevel->category]))' class="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-[#296374]" title="Edit grade level" aria-label="Edit {{ $gradeLevel->grade_label }}"><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button></td></tr>@empty<tr><td colspan="3" class="px-4 py-10 text-center text-gray-500">No grade levels configured.</td></tr>@endforelse</tbody></table></div>
     </div>
 
-    <div id="subjectsTabPanel" class="hidden">
+    <div id="electivesTabPanel" class="{{ $activeTab === 'electives' ? '' : 'hidden' }}">
         <div class="border-b border-gray-100 px-4 py-4">
             <form method="GET" action="{{ route($managementRoutePrefix.'subject-config.index') }}" class="flex flex-wrap items-center gap-2">
-                <input type="hidden" name="tab" value="subjects">
+                <input type="hidden" name="tab" value="electives">
 
                 <div class="relative min-w-[200px] flex-1">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -195,17 +207,6 @@
                     <input type="search" name="search" value="{{ request('search') }}" placeholder="Search code or title"
                         class="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-3 text-sm outline-none transition focus:border-[#296374] focus:bg-white focus:ring-2 focus:ring-[#296374]/10">
                 </div>
-                <select name="type" class="h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 outline-none transition focus:border-[#296374] focus:ring-2 focus:ring-[#296374]/10">
-                    <option value="">All types</option>
-                    @foreach ($subjectTypes as $subjectType)
-                        <option value="{{ $subjectType->key }}" @selected(request('type') === $subjectType->key)>{{ $subjectType->label }}</option>
-                    @endforeach
-                </select>
-                <select name="school_level" class="h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 outline-none transition focus:border-[#296374] focus:ring-2 focus:ring-[#296374]/10">
-                    <option value="">All school levels</option>
-                    <option value="Junior High School" @selected(request('school_level') === 'Junior High School')>Junior High School</option>
-                    <option value="Senior High School" @selected(request('school_level') === 'Senior High School')>Senior High School</option>
-                </select>
                 <select name="cluster_ID" class="h-10 max-w-56 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 outline-none transition focus:border-[#296374] focus:ring-2 focus:ring-[#296374]/10">
                     <option value="">All clusters</option>
                     @foreach ($subjectClusters as $cluster)
@@ -223,8 +224,8 @@
                     @endforeach
                 </select>
                 <button type="submit" class="inline-flex h-10 items-center rounded-lg px-4 text-sm font-bold text-white shadow-sm" style="background-color: #296374;">Apply</button>
-                @if (request()->hasAny(['search', 'type', 'school_level', 'cluster_ID', 'status', 'per_page']))
-                    <a href="{{ route($managementRoutePrefix.'subject-config.index', ['tab' => 'subjects']) }}" class="inline-flex h-10 items-center rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-600 transition hover:bg-gray-50">Reset</a>
+                @if (request()->hasAny(['search', 'cluster_ID', 'status', 'per_page']))
+                    <a href="{{ route($managementRoutePrefix.'subject-config.index', ['tab' => 'electives']) }}" class="inline-flex h-10 items-center rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-600 transition hover:bg-gray-50">Reset</a>
                 @endif
             </form>
         </div>
@@ -235,8 +236,7 @@
                     <tr class="border-b border-gray-300 bg-gray-100 text-[11px] font-bold uppercase tracking-wider text-gray-600">
                         <th class="border-r border-gray-200 px-5 py-4">Code</th>
                         <th class="border-r border-gray-200 px-5 py-4">Title</th>
-                        <th class="border-r border-gray-200 px-5 py-4">Type</th>
-                        <th class="border-r border-gray-200 px-5 py-4">School Level</th>
+                        <th class="border-r border-gray-200 px-5 py-4">Cluster</th>
                         <th class="border-r border-gray-200 px-5 py-4">Status</th>
                         <th class="px-5 py-4 text-right">Actions</th>
                     </tr>
@@ -252,22 +252,11 @@
                                 'school_level' => $subject->school_level,
                                 'cluster_ID' => $subject->cluster_ID,
                             ];
-                            $typeBadge = match ($subject->type) {
-                                'general' => 'bg-slate-100 text-slate-700 ring-slate-200',
-                                'core' => 'bg-[#296374]/10 text-[#296374] ring-[#296374]/20',
-                                'elective' => 'bg-violet-50 text-violet-700 ring-violet-200',
-                                default => 'bg-gray-100 text-gray-700 ring-gray-200',
-                            };
                         @endphp
                         <tr class="bg-white transition even:bg-gray-50/70 hover:bg-[#296374]/[0.06]">
                             <td class="border-r border-gray-100 px-5 py-4 font-semibold text-gray-900">{{ $subject->code }}</td>
                             <td class="border-r border-gray-100 px-5 py-4 text-gray-700">{{ $subject->title }}</td>
-                            <td class="border-r border-gray-100 px-5 py-4">
-                                <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ring-1 {{ $typeBadge }}">
-                                    {{ $subject->type }}
-                                </span>
-                            </td>
-                            <td class="border-r border-gray-100 px-5 py-4 text-gray-700">{{ $subject->school_level }}</td>
+                            <td class="border-r border-gray-100 px-5 py-4 text-gray-700">{{ $subject->cluster?->name ?? 'Unassigned' }}</td>
                             <td class="border-r border-gray-100 px-5 py-4">
                                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold ring-1 {{ $subject->status === 'active' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-amber-50 text-amber-700 ring-amber-200' }}">
                                     {{ ucfirst($subject->status ?? 'active') }}
@@ -275,13 +264,13 @@
                             </td>
                             <td class="px-5 py-4">
                                 <div class="flex items-center justify-end gap-1">
-                                    <button type="button" onclick='openSubjectModal(@json($subjectPayload))'
+                                    <button type="button" onclick='openElectiveModal(@json($subjectPayload))'
                                         class="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-[#296374]" title="Edit">
                                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                                         </svg>
                                     </button>
-                                    <form action="{{ route($managementRoutePrefix.'subject-config.delete', $subject) }}" method="POST" class="inline" data-confirm-action="{{ $subject->status === 'active' ? 'Archive' : 'Restore' }}" data-confirm-message="{{ $subject->status === 'active' ? 'Archive this subject?' : 'Restore this subject?' }}">
+                                    <form action="{{ route($managementRoutePrefix.'subject-config.delete', $subject) }}" method="POST" class="inline" data-confirm-action="{{ $subject->status === 'active' ? 'Archive' : 'Restore' }}" data-confirm-message="{{ $subject->status === 'active' ? 'Archive this elective?' : 'Restore this elective?' }}">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="rounded-lg p-2 text-gray-500 transition {{ $subject->status === 'active' ? 'hover:bg-amber-50 hover:text-amber-700' : 'hover:bg-emerald-50 hover:text-emerald-600' }}" title="{{ $subject->status === 'active' ? 'Archive' : 'Restore' }}">
@@ -301,7 +290,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-16 text-center text-gray-500">No subjects yet.</td>
+                            <td colspan="5" class="px-6 py-16 text-center text-gray-500">No electives yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -310,7 +299,7 @@
 
         @if ($subjects->hasPages())
             <div class="border-t border-gray-100 bg-gray-50 px-4 py-3">
-                {{ $subjects->appends(['tab' => 'subjects'])->withQueryString()->links() }}
+                {{ $subjects->appends(['tab' => 'electives'])->withQueryString()->links() }}
             </div>
         @endif
     </div>
@@ -507,14 +496,14 @@
     </div>
 </div>
 
-<div id="subjectModal" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle" data-open="{{ $subjectModalOpen ? 'true' : 'false' }}"
-    class="fixed inset-0 z-[200] {{ $subjectModalOpen ? 'flex' : 'hidden' }} items-center justify-center bg-slate-900/70 p-4">
+<div id="subjectModal" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle" data-open="{{ $electiveModalOpen ? 'true' : 'false' }}"
+    class="fixed inset-0 z-[200] {{ $electiveModalOpen ? 'flex' : 'hidden' }} items-center justify-center bg-slate-900/70 p-4">
     <div class="mx-auto w-full max-w-xl overflow-hidden rounded-lg border border-gray-300 bg-white shadow-2xl">
         <div class="border-b border-gray-300 bg-[#296374] px-6 py-4">
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">School management</p>
-                    <h3 id="subjectModalTitle" class="mt-1 text-xl font-bold tracking-tight text-white">Add Subject</h3>
+                    <h3 id="subjectModalTitle" class="mt-1 text-xl font-bold tracking-tight text-white">Add Elective</h3>
                 </div>
                 <button type="button" onclick="closeSubjectModal()" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 text-white transition hover:bg-white/10" aria-label="Close">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -526,47 +515,23 @@
 
         <form id="subjectForm" action="{{ route($managementRoutePrefix.'subject-config.store') }}" method="POST">
             @csrf
-            <input type="hidden" name="_form" value="subject">
+            <input type="hidden" name="_form" value="elective">
             <input type="hidden" id="subject_method" name="_method" value="POST">
+            <input type="hidden" id="subject_school_level" name="school_level" value="Senior High School">
+            <input type="hidden" id="subject_type" name="type" value="elective">
 
             <div class="space-y-4 px-6 py-5">
-                <div>
-                    <label for="subject_school_level" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">School Level <span class="text-red-500">*</span></label>
-                    <select id="subject_school_level" name="school_level" required
-                        class="{{ $fieldClass }} {{ $errors->has('school_level') ? 'border-red-300' : 'border-gray-200' }}">
-                        <option value="">Select school level</option>
-                        <option value="Junior High School" @selected(old('school_level') === 'Junior High School')>Junior High School</option>
-                        <option value="Senior High School" @selected(old('school_level') === 'Senior High School')>Senior High School</option>
-                    </select>
-                    @error('school_level')
-                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="subject_type" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Subject Type <span class="text-red-500">*</span></label>
-                    <select id="subject_type" name="type" required
-                        class="{{ $fieldClass }} {{ $errors->has('type') ? 'border-red-300' : 'border-gray-200' }}">
-                        <option value="">Select subject type</option>
-                        @foreach ($subjectTypes as $subjectType)
-                            <option value="{{ $subjectType->key }}" @selected(old('type') === $subjectType->key)>{{ $subjectType->label }}</option>
-                        @endforeach
-                    </select>
-                    <p id="subject_type_hint" class="mt-1 hidden text-xs text-gray-500">Junior High subjects are automatically classified as General.</p>
-                    @error('type')
-                        <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div id="subject_cluster_field" class="hidden">
+                <div id="subject_cluster_field">
                     <label for="subject_cluster_id" class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-600">Cluster <span class="text-red-500">*</span></label>
                     <select id="subject_cluster_id" name="cluster_ID"
-                        class="{{ $fieldClass }} {{ old('_form') === 'subject' && $errors->has('cluster_ID') ? 'border-red-300' : 'border-gray-200' }}">
+                        required class="{{ $fieldClass }} {{ old('_form') === 'elective' && $errors->has('cluster_ID') ? 'border-red-300' : 'border-gray-200' }}">
                         <option value="">Select cluster</option>
                         @foreach ($subjectClusters as $cluster)
                             <option value="{{ $cluster->cluster_ID }}" @selected((string) old('cluster_ID') === (string) $cluster->cluster_ID)>{{ $cluster->name }}</option>
                         @endforeach
                     </select>
                     @error('cluster_ID')
-                        @if (old('_form') === 'subject')
+                        @if (old('_form') === 'elective')
                             <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                         @endif
                     @enderror
@@ -596,7 +561,7 @@
                     Cancel
                 </button>
                 <button type="submit" id="subjectSubmit" class="rounded-lg px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:opacity-95" style="background-color: #296374;">
-                    Save Subject
+                    Save Elective
                 </button>
             </div>
         </form>
@@ -687,50 +652,12 @@
     // both the fixed top bar and sidebar.
     document.body.append(gradeLevelModalElement, trackModalElement, clusterModalElement, subjectModalElement);
 
-    function syncSubjectFields() {
-        const schoolLevel = document.getElementById('subject_school_level').value;
-        const type = document.getElementById('subject_type');
-        const typeHint = document.getElementById('subject_type_hint');
-        const clusterField = document.getElementById('subject_cluster_field');
-        const cluster = document.getElementById('subject_cluster_id');
-        const isJuniorHigh = schoolLevel === 'Junior High School';
-        const isSeniorHigh = schoolLevel === 'Senior High School';
-
-        Array.from(type.options).forEach((option) => {
-            if (!option.value) {
-                option.hidden = false;
-                option.disabled = false;
-                return;
-            }
-
-            option.hidden = isJuniorHigh ? option.value !== 'general' : option.value === 'general';
-            option.disabled = option.hidden;
-        });
-
-        if (isJuniorHigh) {
-            type.value = 'general';
-        } else if (type.value === 'general') {
-            type.value = '';
-        }
-
-        type.disabled = !schoolLevel || isJuniorHigh;
-        typeHint.classList.toggle('hidden', !isJuniorHigh);
-
-        const showCluster = isSeniorHigh && type.value === 'elective';
-        clusterField.classList.toggle('hidden', !showCluster);
-        cluster.required = showCluster;
-        cluster.disabled = !showCluster;
-
-        if (!showCluster) {
-            cluster.value = '';
-        }
-    }
-
     function switchSubjectConfigTab(tab) {
-        const tabs = ['tracks', 'clusters', 'grade-levels'];
+        const tabs = ['grade-levels', 'tracks', 'clusters', 'electives'];
         const addTrackBtn = document.getElementById('addTrackHeaderBtn');
         const addClusterBtn = document.getElementById('addClusterHeaderBtn');
         const addGradeLevelBtn = document.getElementById('addGradeLevelHeaderBtn');
+        const addElectiveBtn = document.getElementById('addElectiveHeaderBtn');
 
         tabs.forEach((tabName) => {
             const isActive = tabName === tab;
@@ -746,7 +673,7 @@
             indicator.classList.toggle('hidden', !isActive);
         });
 
-        [[addTrackBtn, 'tracks'], [addClusterBtn, 'clusters'], [addGradeLevelBtn, 'grade-levels']].forEach(([button, tabName]) => {
+        [[addGradeLevelBtn, 'grade-levels'], [addTrackBtn, 'tracks'], [addClusterBtn, 'clusters'], [addElectiveBtn, 'electives']].forEach(([button, tabName]) => {
             const show = tab === tabName;
             button.classList.toggle('hidden', !show);
             button.classList.toggle('inline-flex', show);
@@ -820,7 +747,7 @@
         setModalVisibility(clusterModalElement, false);
     }
 
-    function openSubjectModal(subject = null) {
+    function openElectiveModal(subject = null) {
         const form = document.getElementById('subjectForm');
         const method = document.getElementById('subject_method');
         const title = document.getElementById('subjectModalTitle');
@@ -829,30 +756,28 @@
         const updateRouteTemplate = '{{ route($managementRoutePrefix.'subject-config.update', ['subject' => '__SUBJECT__']) }}';
 
         if (subject) {
-            title.textContent = 'Edit Subject';
-            submit.textContent = 'Update Subject';
+            title.textContent = 'Edit Elective';
+            submit.textContent = 'Update Elective';
             form.action = updateRouteTemplate.replace('__SUBJECT__', subject.subject_ID);
             method.value = 'PUT';
             document.getElementById('subject_code').value = subject.code || '';
             document.getElementById('subject_title').value = subject.title || '';
-            document.getElementById('subject_type').value = subject.type || '';
-            document.getElementById('subject_school_level').value = subject.school_level || '';
+            document.getElementById('subject_type').value = 'elective';
+            document.getElementById('subject_school_level').value = 'Senior High School';
             document.getElementById('subject_cluster_id').value = subject.cluster_ID || '';
         } else {
-            title.textContent = 'Add Subject';
-            submit.textContent = 'Save Subject';
+            title.textContent = 'Add Elective';
+            submit.textContent = 'Save Elective';
             form.action = '{{ route($managementRoutePrefix.'subject-config.store') }}';
             method.value = 'POST';
             form.reset();
             method.value = 'POST';
         }
 
-        syncSubjectFields();
-
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         modal.setAttribute('data-open', 'true');
-        document.getElementById('subject_school_level').focus();
+        document.getElementById('subject_cluster_id').focus();
     }
 
     function closeSubjectModal() {
@@ -901,10 +826,6 @@
         modal.setAttribute('data-open', 'false');
     }
     */
-
-    document.getElementById('subject_school_level').addEventListener('change', syncSubjectFields);
-    document.getElementById('subject_type').addEventListener('change', syncSubjectFields);
-    syncSubjectFields();
 
     document.getElementById('subjectModal').addEventListener('click', function (e) {
         if (e.target === this) {

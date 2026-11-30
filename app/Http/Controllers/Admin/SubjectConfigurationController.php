@@ -9,7 +9,6 @@ use App\Models\Cluster;
 use App\Models\GradeLevel;
 use App\Models\PreferredCourse;
 use App\Models\Subject;
-use App\Models\SubjectType;
 use App\Models\Track;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,8 +26,6 @@ class SubjectConfigurationController extends Controller
 
         $search = trim($request->string('search')->toString());
         $status = $request->string('status')->toString();
-        $type = $request->string('type')->toString();
-        $schoolLevel = $request->string('school_level')->toString();
         $clusterId = $request->integer('cluster_ID');
         $trackSearch = trim($request->string('track_search')->toString());
         $clusterSearch = trim($request->string('cluster_search')->toString());
@@ -44,12 +41,8 @@ class SubjectConfigurationController extends Controller
             ->when(in_array($status, ['active', 'archived'], true), function ($query) use ($status): void {
                 $query->where('status', $status);
             })
-            ->when(SubjectType::idForKey($type), function ($query) use ($type): void {
-                $query->whereHas('subjectType', fn ($typeQuery) => $typeQuery->where('key', $type));
-            })
-            ->when(in_array($schoolLevel, ['Junior High School', 'Senior High School'], true), function ($query) use ($schoolLevel): void {
-                $query->where('school_level', $schoolLevel);
-            })
+            ->where('school_level', 'Senior High School')
+            ->whereHas('subjectType', fn ($query) => $query->where('key', 'elective'))
             ->when($clusterId > 0, function ($query) use ($clusterId): void {
                 $query->where('cluster_ID', $clusterId);
             })
@@ -65,7 +58,10 @@ class SubjectConfigurationController extends Controller
 
         $clusters = Cluster::query()
             ->with('track')
-            ->withCount('subjects')
+            ->withCount([
+                'subjects as electives_count' => fn ($query) => $query->where('school_level', 'Senior High School')
+                    ->whereHas('subjectType', fn ($typeQuery) => $typeQuery->where('key', 'elective')),
+            ])
             ->when($clusterSearch !== '', fn ($query) => $query->where('name', 'like', "%{$clusterSearch}%"))
             ->when($clusterTrackId > 0, fn ($query) => $query->where('track_ID', $clusterTrackId))
             ->orderBy('name')
@@ -80,13 +76,19 @@ class SubjectConfigurationController extends Controller
             'clusters' => $clusters,
             'gradeLevels' => GradeLevel::query()->orderBy('grade_ID')->get(),
             'allTracks' => $allTracks,
-            'subjectTypes' => SubjectType::query()->orderBy('sort_order')->get(['subject_type_ID', 'key', 'label']),
             'subjectClusters' => $allClusters,
             'perPage' => $perPage,
             'trackCount' => Track::query()->count(),
             'clusterCount' => Cluster::query()->count(),
-            'totalSubjects' => Subject::query()->count(),
-            'activeSubjectCount' => Subject::query()->where('status', 'active')->count(),
+            'totalElectiveCount' => Subject::query()
+                ->where('school_level', 'Senior High School')
+                ->whereHas('subjectType', fn ($query) => $query->where('key', 'elective'))
+                ->count(),
+            'activeElectiveCount' => Subject::query()
+                ->where('school_level', 'Senior High School')
+                ->whereHas('subjectType', fn ($query) => $query->where('key', 'elective'))
+                ->where('status', 'active')
+                ->count(),
         ]);
     }
 
@@ -94,14 +96,14 @@ class SubjectConfigurationController extends Controller
     {
         Subject::query()->create($request->validated());
 
-        return back()->with('success', 'Subject created successfully.');
+        return back()->with('success', 'Elective created successfully.');
     }
 
     public function update(UpdateSubjectRequest $request, Subject $subject): RedirectResponse
     {
         $subject->update($request->validated());
 
-        return back()->with('success', 'Subject updated successfully.');
+        return back()->with('success', 'Elective updated successfully.');
     }
 
     public function destroy(Subject $subject): RedirectResponse
@@ -110,8 +112,8 @@ class SubjectConfigurationController extends Controller
         $subject->update(['status' => $nextStatus]);
 
         return back()->with('success', $nextStatus === 'archived'
-            ? 'Subject archived successfully.'
-            : 'Subject restored successfully.');
+            ? 'Elective archived successfully.'
+            : 'Elective restored successfully.');
     }
 
     public function storeTrack(Request $request): RedirectResponse
