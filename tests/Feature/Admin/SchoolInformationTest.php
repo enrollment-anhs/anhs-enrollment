@@ -118,19 +118,3 @@ function schoolInformationLogo(): \Illuminate\Http\Testing\File
 {
     return UploadedFile::fake()->createWithContent('logo.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aO1sAAAAASUVORK5CYII='));
 }
-
-test('generated report cards use saved school information and logo', function (string $grade) {
-    Storage::fake('public');
-    $this->actingAs(schoolInformationStaff('admin'))->put(route('admin.school-information.update'), schoolInformationData() + ['logo' => schoolInformationLogo()])->assertSessionHasNoErrors();
-    $section = new \App\Models\Section(['name' => 'Example Section']);
-    $section->setRelation('gradeLevel', \App\Models\GradeLevel::query()->where('grade_label', $grade)->firstOrFail());
-    $enrollment = new \App\Models\Enrollment;
-    $enrollment->setRelation('student', new \App\Models\Student(['first_name' => 'Test', 'last_name' => 'Learner']));
-    $periods = [['key' => 'term_1', 'label' => 'Term 1']];
-    $card = \App\Support\Sf9ReportCardBuilder::buildCard($enrollment, $section, collect(), collect(), collect(), $periods, [], 'Principal');
-    $html = view('users.teacher.advisory.sf9-print', ['cards' => [$card], 'periods' => $periods, 'observedValueMarkings' => \App\Support\Sf9ReportCardBuilder::observedValueMarkings()])->render();
-    foreach (schoolInformationData() as $value) {
-        expect($html)->toContain($value);
-    }
-    expect($html)->toContain('data:image/png;base64,');
-})->with(['Grade 7', 'Grade 11']);

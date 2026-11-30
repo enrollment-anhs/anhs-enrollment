@@ -61,7 +61,7 @@ class DocumentType extends Model
             ],
             [
                 'slug' => self::FORM_137,
-                'name' => 'Form 137 / SF9',
+                'name' => 'Form 137 / Report Card',
                 'description' => 'Latest report card or permanent record',
                 'is_required' => true,
                 'sort_order' => 2,

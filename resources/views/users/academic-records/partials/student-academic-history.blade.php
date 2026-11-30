@@ -14,14 +14,6 @@
                         <p class="text-xs text-gray-500">Section: {{ $enrollment->section?->name ?? '—' }} | Cluster: {{ $enrollment->cluster?->name ?? '—' }} | Semester: {{ $enrollment->semester ? ucfirst($enrollment->semester) : '—' }}</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <a href="{{ route(\App\Support\AcademicPortal::routeName('guidance.students.sf9'), ['student' => $student, 'enrollment' => $enrollment]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-lg bg-[#296374] px-3 py-2 text-xs font-bold uppercase tracking-wide text-white shadow-sm hover:opacity-90">
-                            View / Print SF9
-                        </a>
-                        @if($loop->first)
-                        <a href="{{ route(\App\Support\AcademicPortal::routeName('guidance.students.sf10'), $student) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-lg border border-[#296374]/30 bg-white px-3 py-2 text-xs font-bold uppercase tracking-wide text-[#296374] shadow-sm hover:bg-[#296374]/5">
-                            View / Print SF10
-                        </a>
-                        @endif
                         <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold text-white" style="background-color: #296374;">
                             {{ $enrollment->enrollment_status_label }}
                         </span>

@@ -260,7 +260,7 @@ $termIsOpen = $editablePeriodKey !== null && (\App\Models\GradingTerm::isSeniorH
 
             <aside aria-labelledby="descriptor-guide-title" class="border-b border-gray-200 bg-slate-50 px-6 py-4">
                 <h3 id="descriptor-guide-title" class="text-sm font-bold text-gray-800">Descriptor guide</h3>
-                <p class="mt-1 text-xs text-gray-500">Based on the selected {{ $descriptorBands[0]['description'] === 'Advancing' ? 'SF9 Performance Report' : 'original SF9 Progress Report' }}. Descriptors use the average shown below; missing grades have no descriptor.</p>
+                <p class="mt-1 text-xs text-gray-500">Descriptors use the average shown below; missing grades have no descriptor.</p>
                 <dl class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
                     @foreach($descriptorBands as $band)
                         <div class="rounded-lg border border-gray-200 bg-white px-3 py-2"><dt class="text-xs font-semibold text-gray-800">{{ $band['description'] }}</dt><dd class="mt-1 text-xs text-gray-500">{{ $band['scale'] }} &middot; {{ $band['remarks'] }}</dd></div>

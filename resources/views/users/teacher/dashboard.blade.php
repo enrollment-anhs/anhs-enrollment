@@ -45,9 +45,9 @@
                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
                     @foreach ([
                         ['Class list', 'View and import learners', 'teacher.advisory.class-list.index'],
-                        ['Attendance', 'Manage SF2 and SF9 attendance', 'teacher.advisory.attendance'],
-                        [\App\Models\Sf9Configuration::advisoryTabLabel($section), (\App\Models\Sf9Configuration::usesTeacherComments($section) ? 'Write SF9 comments by term' : 'Record learner behavior'), 'teacher.advisory.observed-values'],
-                        ['Grades & school forms', 'Review grades, SF9 and SF10', 'teacher.advisory.show'],
+                        ['Attendance', 'Review attendance records', 'teacher.advisory.attendance'],
+                        [\App\Models\Sf9Configuration::advisoryTabLabel($section), (\App\Models\Sf9Configuration::usesTeacherComments($section) ? 'Write learner comments by term' : 'Record learner behavior'), 'teacher.advisory.observed-values'],
+                        ['Grades', 'Review student grades', 'teacher.advisory.show'],
                         ['Promotion', 'Evaluate learner eligibility', 'teacher.advisory.promotions.index'],
                     ] as [$label, $description, $route])
                         <a href="{{ route($route, $section) }}" class="rounded-lg border border-slate-200 p-3 transition hover:border-[#296374]/40 hover:bg-slate-50"><span class="flex items-center justify-between gap-2 text-sm font-semibold text-[#296374]">{{ $label }} <span aria-hidden="true">&rarr;</span></span><span class="mt-1 block text-xs text-slate-500">{{ $description }}</span></a>

@@ -4,7 +4,7 @@
 <div data-grade-panel="statistics" class="hidden p-6">
     <h2 class="text-lg font-bold text-gray-900">Class Statistics</h2>
     <p class="mt-2 text-sm text-gray-500">Includes the current grade inputs, including unsaved changes. Passing rate = learners with grades of 75 or above ÷ learners with recorded grades. Missing grades are excluded, not counted as failures.</p>
-    <p class="mt-2 text-sm text-gray-500">Overall uses each learner's average of available terms, matching Grade Summary. It is provisional until all terms are recorded. Descriptor scale: <strong>{{ $descriptorBands[0]['description'] === 'Advancing' ? 'SF9 Performance Report' : 'Original SF9 Progress Report' }}</strong>.</p>
+    <p class="mt-2 text-sm text-gray-500">Overall uses each learner's average of available terms, matching Grade Summary. It is provisional until all terms are recorded.</p>
     <div class="mt-6 grid min-w-0 items-start gap-4 lg:grid-cols-3">
         <div class="min-w-0 rounded-xl border border-gray-200 bg-white p-4 lg:col-span-2">
         <div class="flex flex-wrap items-center justify-between gap-3"><h3 class="font-bold text-gray-800">Passing rate per term and overall</h3><button type="button" data-download-chart="passing" class="rounded-lg bg-[#296374] px-4 py-2 text-sm font-semibold text-white">Download PNG</button></div>

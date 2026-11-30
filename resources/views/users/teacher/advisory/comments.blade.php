@@ -17,7 +17,7 @@
     </div>
     <div id="remarks-input-panel" role="tabpanel" aria-labelledby="remarks-input-tab" tabindex="0">
         @if($activePeriod)
-            <p class="px-5 py-4 text-sm text-gray-500">These remarks appear on the updated SF9. Maximum 240 characters per learner.</p>
+            <p class="px-5 py-4 text-sm text-gray-500">Record learner remarks by grading period. Maximum 240 characters per learner.</p>
             <form method="POST" action="{{ route('teacher.advisory.comments.store', $section) }}">
                 @csrf
                 <input type="hidden" name="grading_period" value="{{ $editablePeriodKey }}">

@@ -111,47 +111,6 @@ test('senior high enrollment chooses a track and two electives grouped across cl
         'SY_ID' => $enrollment->SY_ID,
     ]);
 
-    $enrollment->load(['student', 'studentSubjects', 'track', 'cluster.track', 'academicYear']);
-    $section = $enrollment->section->load(['academicYear', 'cluster.track', 'gradeLevel', 'adviser', 'curriculum']);
-    $assignments = \App\Models\TeacherSubjectAssignment::query()
-        ->with('subject.subjectType')
-        ->where('section_ID', $section->section_ID)
-        ->where('SY_ID', $enrollment->SY_ID)
-        ->get();
-    $periods = \App\Models\GradingTerm::periodsForSection($section);
-
-    $sf9 = \App\Support\Sf9ReportCardBuilder::buildCard(
-        $enrollment,
-        $section,
-        $assignments,
-        collect(),
-        collect(),
-        $periods,
-    );
-    $sf10 = \App\Support\LearnerPermanentRecordBuilder::buildScholasticRecord(
-        $enrollment,
-        $section,
-        $assignments,
-        collect(),
-        $periods,
-    );
-    $sf10Card = \App\Support\LearnerPermanentRecordBuilder::buildCardsForStudents(collect([$enrollment]))->first();
-    $sf10Html = view('users.teacher.advisory.sf10-print', [
-        'cards' => collect([$sf10Card]),
-        'section' => $section,
-        'periods' => $periods,
-    ])->render();
-    $sf9Labels = collect($sf9['subjects'])->pluck('label');
-    $sf10Labels = collect($sf10['subjects'])->pluck('label');
-
-    expect($sf9Labels)->toContain($stemElective->title, $businessElective->title)
-        ->not->toContain($notEnlisted->title, 'Academic Elective 1', 'Mabisang Komunikasyon')
-        ->and($sf10Labels)->toContain($stemElective->title, $businessElective->title)
-        ->not->toContain($notEnlisted->title, 'Mathematics', 'MAPEH')
-        ->and($sf10['is_senior_high'])->toBeTrue()
-        ->and($sf10Html)->toContain('SF10-SHS', $stemElective->title, $businessElective->title)
-        ->not->toContain($notEnlisted->title, 'SF10-JHS');
-
     // A later section assignment (for example after document verification)
     // must recreate the elective grade-book entries as well.
     \App\Models\TeacherSubjectAssignment::query()

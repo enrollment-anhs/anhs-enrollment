@@ -190,6 +190,75 @@ class GuidanceDashboardController extends Controller
         return view('users.guidance.dashboard', EnrollmentDashboardData::forRequest($request));
     }
 
+    public function documentChecklistIndex(Request $request): View
+    {
+        $activeYear = AcademicYear::query()->where('status', true)->first();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:200'],
+            'academic_year_id' => ['nullable', 'integer', Rule::exists('academic_years', 'SY_ID')],
+            'completion' => ['nullable', Rule::in(['all', 'complete', 'incomplete'])],
+        ]);
+        $requiredTypeIds = DocumentType::query()->where('is_required', true)->orderBy('sort_order')->pluck('document_type_ID')->all();
+        $search = trim($filters['search'] ?? '');
+        $completion = $filters['completion'] ?? 'all';
+        $yearId = $filters['academic_year_id'] ?? $activeYear?->SY_ID;
+
+        $baseQuery = Enrollment::query()
+            ->with(['student', 'gradeLevel', 'academicYear'])
+            ->when($yearId, fn ($query) => $query->where('SY_ID', $yearId))
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->whereHas('student', function ($studentQuery) use ($search): void {
+                    $studentQuery->where('lrn', 'like', "%{$search}%")
+                        ->orWhere('first_name', 'like', "%{$search}%")
+                        ->orWhere('middle_name', 'like', "%{$search}%")
+                        ->orWhere('last_name', 'like', "%{$search}%");
+                });
+            });
+
+        $complete = static function ($query) use ($requiredTypeIds): void {
+            foreach ($requiredTypeIds as $typeId) {
+                $query->whereHas('student.documents', fn ($documents) => $documents
+                    ->where('document_type_ID', $typeId)
+                    ->where('document_status_ID', DocumentStatus::idFor(DocumentStatus::VERIFIED)));
+            }
+        };
+        $totalStudents = (clone $baseQuery)->count();
+        $completeQuery = clone $baseQuery;
+        $complete($completeQuery);
+        $completeStudents = $completeQuery->count();
+        $incompleteStudents = $totalStudents - $completeStudents;
+
+        if ($completion === 'complete') {
+            $complete($baseQuery);
+        } elseif ($completion === 'incomplete') {
+            $baseQuery->where(function ($query) use ($requiredTypeIds): void {
+                foreach ($requiredTypeIds as $typeId) {
+                    $query->orWhereDoesntHave('student.documents', fn ($documents) => $documents
+                        ->where('document_type_ID', $typeId)
+                        ->where('document_status_ID', DocumentStatus::idFor(DocumentStatus::VERIFIED)));
+                }
+            });
+        }
+
+        $enrollments = $baseQuery->latest('enrollment_ID')->paginate(15)->withQueryString();
+        foreach ($enrollments as $enrollment) {
+            $this->ensureDocumentChecklist($enrollment->student);
+            $enrollment->load(['student.documents.documentType', 'student.documents.documentStatus', 'student.documents.returnReason']);
+        }
+
+        return view('users.guidance.documents.index', [
+            'enrollments' => $enrollments,
+            'activeYear' => $activeYear,
+            'academicYears' => AcademicYear::query()->orderByDesc('SY_ID')->get(['SY_ID', 'school_year']),
+            'requiredTypeIds' => $requiredTypeIds,
+            'totalStudents' => $totalStudents,
+            'completeStudents' => $completeStudents,
+            'incompleteStudents' => $incompleteStudents,
+            'documentStatuses' => DocumentStatus::query()->orderBy('sort_order')->get(),
+            'documentReturnReasons' => DocumentReturnReason::query()->orderBy('name')->get(),
+        ]);
+    }
+
     public function enrollments(Request $request): View
     {
         $activeYear = AcademicYear::query()->where('status', true)->first();
@@ -718,6 +787,10 @@ class GuidanceDashboardController extends Controller
             $message .= ' Required documents are complete, so the student is now enrolled.';
         }
 
+        if ($request->input('return_to') === 'documents-index') {
+            return $this->redirectToDocumentChecklist($request, ['success' => $message]);
+        }
+
         return $this->redirectToEnrollmentDocuments($document, $request, ['success' => $message]);
     }
 
@@ -773,6 +846,10 @@ class GuidanceDashboardController extends Controller
             : null;
         $message = $documents->count().' document(s) updated to '.$status->name.'.';
         if ($promoted === EnrollmentStatus::ENROLLED) $message .= ' Required documents are complete, so the student is now enrolled.';
+
+        if ($request->input('return_to') === 'documents-index') {
+            return $this->redirectToDocumentChecklist($request, ['success' => $message]);
+        }
 
         return $this->redirectToEnrollmentShow($enrollment, $request, ['success' => $message], 'documents');
     }
@@ -1283,26 +1360,7 @@ class GuidanceDashboardController extends Controller
 
         // Student uploads are currently disabled. Keep one status-backed checklist
         // item per enrollment document type so Guidance can record physical copies.
-        $documentTypes = DocumentType::query()
-            ->where('slug', '!=', DocumentType::ID_PHOTO)
-            ->orderBy('sort_order')
-            ->get(['document_type_ID', 'slug']);
-
-        $existingDocumentTypeIds = StudentDocument::query()
-            ->where('student_ID', $enrollment->student_ID)
-            ->pluck('document_type_ID')
-            ->filter()
-            ->all();
-
-        foreach ($documentTypes as $documentType) {
-            if (! in_array($documentType->document_type_ID, $existingDocumentTypeIds, true)) {
-                StudentDocument::query()->create([
-                    'student_ID' => $enrollment->student_ID,
-                    'document_type_ID' => $documentType->document_type_ID,
-                    'status' => DocumentStatus::PENDING,
-                ]);
-            }
-        }
+        $this->ensureDocumentChecklist($enrollment->student);
 
         $documents = StudentDocument::query()
             ->with(['documentStatus', 'documentType', 'returnReason'])
@@ -1349,6 +1407,43 @@ class GuidanceDashboardController extends Controller
             'fromSectionId' => $request->input('from_section'),
             'activeStep' => $request->string('step')->toString(),
         ]);
+    }
+
+    private function ensureDocumentChecklist(?\App\Models\Student $student): void
+    {
+        if (! $student) {
+            return;
+        }
+
+        $documentTypes = DocumentType::query()
+            ->where('slug', '!=', DocumentType::ID_PHOTO)
+            ->orderBy('sort_order')
+            ->get(['document_type_ID']);
+        $existingTypeIds = StudentDocument::query()
+            ->where('student_ID', $student->id)
+            ->pluck('document_type_ID')
+            ->filter()
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
+
+        foreach ($documentTypes as $documentType) {
+            if (! in_array((int) $documentType->document_type_ID, $existingTypeIds, true)) {
+                StudentDocument::query()->create([
+                    'student_ID' => $student->id,
+                    'document_type_ID' => $documentType->document_type_ID,
+                    'status' => DocumentStatus::PENDING,
+                ]);
+            }
+        }
+    }
+
+    private function redirectToDocumentChecklist(Request $request, array $session = []): RedirectResponse
+    {
+        return redirect()->route(\App\Support\AcademicPortal::routeName('guidance.documents.index'), array_filter([
+            'search' => $request->input('return_search'),
+            'academic_year_id' => $request->input('return_academic_year_id'),
+            'completion' => $request->input('return_completion'),
+        ], fn ($value) => filled($value)))->with($session);
     }
 
     private function redirectToEnrollmentShow(Enrollment $enrollment, Request $request, array $session = [], ?string $step = null): RedirectResponse

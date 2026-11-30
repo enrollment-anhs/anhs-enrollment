@@ -102,7 +102,7 @@
         </form>
         </div>
     </div>
-    <div class="overflow-x-auto px-4 py-4 md:px-6"><form id="class-list-forms" method="POST" action="{{ route('teacher.advisory.sf9', $section) }}" target="_blank">@csrf<table class="min-w-full divide-y divide-gray-200 text-sm"><thead class="bg-gray-50 text-left text-xs font-bold uppercase tracking-wide text-gray-500"><tr><th class="w-12 px-4 py-3 text-center"><input type="checkbox" id="class-list-select-all" class="h-4 w-4 rounded border-gray-300 text-[#296374]"></th><th class="px-4 py-3">No.</th><th class="px-4 py-3">Learner</th><th class="px-4 py-3">LRN</th><th class="px-4 py-3">Forms</th></tr><tr class="bg-white"><td colspan="4" class="border-y border-gray-200 px-4 py-3 normal-case"><p class="text-xs text-gray-500">Select learners for bulk preview.</p></td><td class="border-y border-gray-200 px-4 py-3"><div class="flex gap-2"><button type="submit" class="inline-flex h-8 items-center rounded-lg bg-[#296374] px-3 text-xs font-bold text-white hover:bg-[#1f4e5c]">SF9</button><button type="submit" formaction="{{ route('teacher.advisory.sf10', $section) }}" class="inline-flex h-8 items-center rounded-lg bg-slate-600 px-3 text-xs font-bold text-white hover:bg-slate-700">SF10</button></div></td></tr></thead><tbody class="divide-y divide-gray-100">
+    <div class="overflow-x-auto px-4 py-4 md:px-6"><table class="min-w-full divide-y divide-gray-200 text-sm"><thead class="bg-gray-50 text-left text-xs font-bold uppercase tracking-wide text-gray-500"><tr><th class="px-4 py-3">No.</th><th class="px-4 py-3">Learner</th><th class="px-4 py-3">LRN</th><th class="px-4 py-3">Action</th></tr></thead><tbody class="divide-y divide-gray-100">
         @php
             $currentSexGroup = null;
         @endphp
@@ -121,13 +121,13 @@
                 @php
                     $currentSexGroup = $sexGroup;
                 @endphp
-                <tr class="bg-[#296374]/10"><td colspan="5" class="border-y border-[#296374]/20 px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#296374]">{{ $sexGroup }}</td></tr>
+                <tr class="bg-[#296374]/10"><td colspan="4" class="border-y border-[#296374]/20 px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#296374]">{{ $sexGroup }}</td></tr>
             @endif
-            <tr class="hover:bg-gray-50"><td class="px-4 py-3 text-center"><input type="checkbox" name="enrollment_ids[]" value="{{ $enrollment->enrollment_ID }}" class="class-list-checkbox h-4 w-4 rounded border-gray-300 text-[#296374]"></td><td class="px-4 py-3 text-gray-500">{{ $index + 1 }}</td><td class="px-4 py-3 font-semibold uppercase text-gray-800">{{ $name }}</td><td class="px-4 py-3 text-gray-600">{{ $student?->lrn ?? 'N/A' }}</td><td class="px-4 py-3"><div class="flex gap-2"><a href="{{ route('teacher.advisory.students.profile', ['section' => $section, 'enrollment' => $enrollment, 'search' => $search, 'sex' => $sex]) }}" target="_blank" rel="noopener" class="text-xs font-semibold text-gray-700 hover:underline">Profile</a><a href="{{ route('teacher.advisory.sf9', ['section' => $section, 'enrollment_ID' => $enrollment->enrollment_ID]) }}" target="_blank" class="text-xs font-semibold text-[#296374] hover:underline">SF9</a><a href="{{ route('teacher.advisory.sf10', ['section' => $section, 'enrollment_ID' => $enrollment->enrollment_ID]) }}" target="_blank" class="text-xs font-semibold text-slate-600 hover:underline">SF10</a></div></td></tr>
+            <tr class="hover:bg-gray-50"><td class="px-4 py-3 text-gray-500">{{ $index + 1 }}</td><td class="px-4 py-3 font-semibold uppercase text-gray-800">{{ $name }}</td><td class="px-4 py-3 text-gray-600">{{ $student?->lrn ?? 'N/A' }}</td><td class="px-4 py-3"><a href="{{ route('teacher.advisory.students.profile', ['section' => $section, 'enrollment' => $enrollment, 'search' => $search, 'sex' => $sex]) }}" target="_blank" rel="noopener" class="text-xs font-semibold text-gray-700 hover:underline">Profile</a></td></tr>
         @empty
-            <tr><td colspan="5" class="px-4 py-12 text-center text-gray-500">No active learners are assigned to this advisory class.</td></tr>
+            <tr><td colspan="4" class="px-4 py-12 text-center text-gray-500">No active learners are assigned to this advisory class.</td></tr>
         @endforelse
-    </tbody></table></form></div>
+    </tbody></table></div>
 </div>
 
 <script>

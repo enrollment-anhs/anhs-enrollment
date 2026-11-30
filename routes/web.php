@@ -150,12 +150,6 @@ Route::middleware(['auth', 'verified', 'force_password'])->group(function () {
     Route::post('/teacher/advisory/{section}/attendance', [TeacherSectionController::class, 'storeAdvisoryAttendance'])
         ->middleware('teacher')
         ->name('teacher.advisory.attendance.store');
-    Route::post('/teacher/advisory/{section}/attendance/sf2', [TeacherSectionController::class, 'uploadAdvisorySf2'])
-        ->middleware('teacher')
-        ->name('teacher.advisory.attendance.sf2');
-    Route::get('/teacher/advisory/{section}/attendance/sf2/{upload}', [TeacherSectionController::class, 'viewAdvisorySf2'])
-        ->middleware('teacher')
-        ->name('teacher.advisory.attendance.sf2.view');
     Route::post('/teacher/advisory/{section}/comments', [TeacherSectionController::class, 'storeAdvisoryComments'])->middleware('teacher')->name('teacher.advisory.comments.store');
     Route::post('/teacher/advisory/{section}/observed-values', [TeacherSectionController::class, 'storeAdvisoryObservedValues'])
         ->middleware('teacher')
@@ -163,12 +157,6 @@ Route::middleware(['auth', 'verified', 'force_password'])->group(function () {
     Route::post('/teacher/advisory/{section}/observed-values/bulk', [TeacherSectionController::class, 'bulkStoreAdvisoryObservedValues'])
         ->middleware('teacher')
         ->name('teacher.advisory.observed-values.bulk');
-    Route::match(['get', 'post'], '/teacher/advisory/{section}/sf9', [TeacherSectionController::class, 'advisorySf9'])
-        ->middleware('teacher')
-        ->name('teacher.advisory.sf9');
-    Route::match(['get', 'post'], '/teacher/advisory/{section}/sf10', [TeacherSectionController::class, 'advisorySf10'])
-        ->middleware('teacher')
-        ->name('teacher.advisory.sf10');
     Route::post('/teacher/advisory/{section}/class-list/import', [TeacherSectionController::class, 'importAdvisoryClassList'])
         ->middleware('teacher')
         ->name('teacher.advisory.class-list.import');
@@ -322,6 +310,9 @@ Route::middleware(['auth', 'verified', 'force_password'])->group(function () {
     Route::post('/guidance/enrollments/print', [GuidanceDashboardController::class, 'printMultiple'])
         ->middleware('guidance')
         ->name('guidance.enrollments.print-multiple');
+    Route::get('/guidance/documents', [GuidanceDashboardController::class, 'documentChecklistIndex'])
+        ->middleware('guidance')
+        ->name('guidance.documents.index');
     Route::post('/guidance/documents/bulk-verify', [GuidanceDashboardController::class, 'bulkVerifyDocuments'])
         ->middleware('guidance')
         ->name('guidance.documents.bulk-verify');

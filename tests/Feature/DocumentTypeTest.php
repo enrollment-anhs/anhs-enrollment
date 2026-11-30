@@ -12,7 +12,7 @@ test('document types are seeded as the canonical reference list', function () {
     expect(DocumentType::query()->orderBy('sort_order')->pluck('slug')->all())
         ->toBe(DocumentType::slugs())
         ->and(DocumentType::typeDefinitions()[DocumentType::BIRTH_CERTIFICATE]['title'])->toBe('Birth Certificate')
-        ->and(DocumentType::typeDefinitions()[DocumentType::FORM_137]['title'])->toBe('Form 137 / SF9')
+        ->and(DocumentType::typeDefinitions()[DocumentType::FORM_137]['title'])->toBe('Form 137 / Report Card')
         ->and(DocumentType::typeDefinitions()[DocumentType::GOOD_MORAL]['title'])->toBe('Good Moral Certificate')
         ->and(DocumentType::typeDefinitions()[DocumentType::ID_PHOTO]['title'])->toBe('2x2 Photo');
 });

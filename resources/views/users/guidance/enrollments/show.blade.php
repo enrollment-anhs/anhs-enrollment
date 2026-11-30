@@ -211,7 +211,7 @@ $addressFieldGroups = [
 ];
 $documentLabels = [
     'birth_certificate' => 'Birth Certificate',
-    'form_137' => 'Form 137 / SF9',
+    'form_137' => 'Form 137 / Report Card',
     'good_moral' => 'Good Moral Certificate',
     'other' => 'Other Supporting Document',
 ];

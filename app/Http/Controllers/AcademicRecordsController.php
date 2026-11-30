@@ -31,6 +31,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -128,7 +129,7 @@ class AcademicRecordsController extends Controller
             'documents' => fn ($query) => $query->with(['documentType', 'documentStatus', 'returnReason'])
                 ->where('doc_type', '!=', DocumentType::ID_PHOTO)->latest('date_uploaded'),
             'enrollments' => function ($query) {
-                $query->with([
+                $relations = [
                     'academicYear',
                     'section',
                     'cluster',
@@ -138,12 +139,21 @@ class AcademicRecordsController extends Controller
                     'gradeLevel',
                     'learnerType',
                     'placementStatus',
-                    'grades.assignment.subject',
-                    'grades.assignment.staff',
                     'enrollmentStatus',
-                ])->latest('created_at');
+                ];
+
+                if (Schema::hasTable('student_subject_grades') && Schema::hasTable('student_subjects')) {
+                    $relations[] = 'grades.assignment.subject';
+                    $relations[] = 'grades.assignment.staff';
+                }
+
+                $query->with($relations)->latest('created_at');
             },
         ]);
+
+        if (! Schema::hasTable('student_subject_grades') || ! Schema::hasTable('student_subjects')) {
+            $student->enrollments->each(fn (Enrollment $enrollment) => $enrollment->setRelation('grades', collect()));
+        }
 
         $enrollment = $request->filled('enrollment_id')
             ? $student->enrollments->firstWhere('enrollment_ID', $request->integer('enrollment_id'))

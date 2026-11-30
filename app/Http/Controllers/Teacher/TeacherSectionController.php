@@ -565,7 +565,7 @@ class TeacherSectionController extends Controller
 
         $section->load(['academicYear', 'cluster', 'gradeLevel']);
         $months = $section->academicYear->attendanceMonths();
-        $attendanceView = $request->query('view') === 'detailed' ? 'detailed' : 'overview';
+        $attendanceView = 'overview';
         $selectedMonth = (int) $request->query('month', array_key_first($months));
         if (! array_key_exists($selectedMonth, $months)) {
             $selectedMonth = (int) array_key_first($months);
@@ -606,26 +606,13 @@ class TeacherSectionController extends Controller
             ];
         });
 
-        $sf2Uploads = SectionSf2Upload::query()
-            ->where('section_ID', $section->section_ID)
-            ->where('SY_ID', $section->SY_ID)
-            ->where('report_month', $selectedMonth)
-            ->latest()
-            ->orderByDesc('id')
-            ->get();
-
-        $selectedUpload = $sf2Uploads->firstWhere('id', (int) $request->query('upload')) ?? $sf2Uploads->first();
-
         return view('users.teacher.advisory.attendance', [
             'section' => $section,
             'months' => $months,
             'schoolDays' => $schoolDays,
             'rows' => $rows,
-            'sf2Uploads' => $sf2Uploads,
-            'sf2Configuration' => Sf2Configuration::current(),
             'attendanceView' => $attendanceView,
             'selectedMonth' => $selectedMonth,
-            'selectedUpload' => $selectedUpload,
         ]);
     }
 

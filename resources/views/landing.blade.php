@@ -191,7 +191,7 @@
                     </button>
                     <div class="faq-answer px-6 pb-4" x-show="open === 2" x-transition>
                         <p class="text-gray-700 leading-relaxed">
-                            A Birth Certificate and Form 137/SF9 are required. A Good Moral Certificate and recent 2x2 photo may also be
+                            A Birth Certificate and Form 137 / Report Card are required. A Good Moral Certificate and recent 2x2 photo may also be
                             submitted when applicable. Submit these to the school office, where Guidance will review and verify them.
                         </p>
                     </div>

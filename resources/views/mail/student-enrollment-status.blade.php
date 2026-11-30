@@ -33,7 +33,7 @@
                                     @if ($schoolYear)
                                         for school year {{ $schoolYear }}
                                     @endif
-                                    while some required documents are still pending. Please sign in and upload your Birth Certificate and Form 137 / SF9.
+                                    while some required documents are still pending. Please sign in and submit your Birth Certificate and Form 137 / Report Card.
                                 </p>
                             @endif
                             @include('partials.first-time-sign-in', ['enrollmentYear' => $enrollmentYear])

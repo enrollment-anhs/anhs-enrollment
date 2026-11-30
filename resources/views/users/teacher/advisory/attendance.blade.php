@@ -11,29 +11,20 @@
 
 @php
     $totalSchoolDays = collect($schoolDays)->sum();
-    $sf2Format = $sf2Configuration->selectedFormat();
 @endphp
 
 <div>
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Attendance views" class="inline-flex gap-1 rounded-lg border border-gray-200 bg-white p-1">
-            @foreach(['overview' => 'Overview', 'detailed' => 'Detailed Monthly Record'] as $viewKey => $viewLabel)
-                <a href="{{ route('teacher.advisory.attendance', ['section' => $section, 'view' => $viewKey, 'month' => $selectedMonth]) }}" @if($attendanceView === $viewKey) aria-current="page" @endif class="rounded-md px-4 py-2 text-sm font-semibold {{ $attendanceView === $viewKey ? 'bg-[#296374] text-white' : 'text-gray-600 hover:bg-gray-100' }}">{{ $viewLabel }}</a>
-            @endforeach
-        </nav>
-        <button type="button" id="attendance-upload-trigger" class="inline-flex h-10 items-center rounded-lg bg-[#296374] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#1f4e5c]">Upload Attendance Record</button>
+        <h1 class="text-lg font-bold text-[#296374]">Attendance Summary</h1>
     </div>
 
-    @if($attendanceView === 'detailed')
-        @include('users.teacher.advisory.partials.attendance-detail')
-    @else
     <div class="overflow-hidden rounded-xl border border-[#296374]/35 bg-[#eef5f7] shadow-md shadow-[#296374]/10">
         <div class="border-b border-gray-100 bg-gray-50/60 px-4 py-4 lg:px-6">
             <h2 class="text-base font-bold text-[#296374]">
                 <svg class="hidden h-5 w-5 text-[#296374]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                 Monthly Attendance Summary
             </h2>
-            <p class="mt-1 text-xs text-gray-500">School days are set by the administrator until an SF2 is imported for this section and month. Imported class days and learner counts are also used in SF9.</p>
+            <p class="mt-1 text-xs text-gray-500">School days are set by the administrator for each section and month.</p>
 
         </div>
 
@@ -43,7 +34,7 @@
                     <tr class="border-b border-gray-200 bg-gray-50 text-[10px] font-bold uppercase tracking-wide text-gray-500">
                         <th class="sticky left-0 z-20 min-w-[180px] bg-gray-50 px-3 py-3 text-left">Learner</th>
                         @foreach($months as $monthKey => $monthLabel)
-                            <th colspan="2" class="border-l border-gray-200 px-2 py-3 text-center"><a class="underline decoration-dotted underline-offset-4 hover:text-[#296374]" href="{{ route('teacher.advisory.attendance', ['section' => $section, 'view' => 'detailed', 'month' => $monthKey]) }}" title="View {{ $monthLabel }} attendance records">{{ $monthLabel }}</a></th>
+                            <th colspan="2" class="border-l border-gray-200 px-2 py-3 text-center">{{ $monthLabel }}</th>
                         @endforeach
                         <th colspan="2" class="border-l border-gray-200 px-2 py-3 text-center">Total</th>
                     </tr>
@@ -117,9 +108,9 @@
             </table>
         </div>
     </div>
-    @endif
 </div>
 
+@if (false)
 <div id="attendance-upload-modal" class="{{ $errors->hasAny(['sf2_file', 'report_month']) ? 'flex' : 'hidden' }} fixed inset-0 z-[100] items-center justify-center bg-slate-900/70 p-4" role="dialog" aria-modal="true">
     <div class="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl"><form action="{{ route('teacher.advisory.attendance.sf2', $section) }}" method="POST" enctype="multipart/form-data" id="attendance-upload-form">@csrf
         <div class="mb-4 flex items-center justify-between"><h2 class="text-base font-bold text-gray-800">Upload SF2 Attendance Record</h2><button type="button" id="attendance-upload-cancel" class="text-sm font-semibold text-gray-500 hover:text-gray-800">Close</button></div>
@@ -131,4 +122,5 @@
     </form></div>
 </div>
 <script>(function(){var modal=document.getElementById('attendance-upload-modal'),trigger=document.getElementById('attendance-upload-trigger'),cancel=document.getElementById('attendance-upload-cancel'),input=document.getElementById('attendance-sf2-file'),zone=document.getElementById('attendance-dropzone'),browse=document.getElementById('browse-attendance-file'),name=document.getElementById('attendance-file-name'),submit=document.getElementById('attendance-submit-row');function fileSelected(file){if(!file)return;name.textContent=file.name;submit.classList.remove('hidden');submit.classList.add('flex');}trigger.addEventListener('click',function(){modal.classList.remove('hidden');modal.classList.add('flex');});cancel.addEventListener('click',function(){modal.classList.add('hidden');modal.classList.remove('flex');});browse.addEventListener('click',function(e){e.stopPropagation();input.click();});zone.addEventListener('click',function(){input.click();});input.addEventListener('change',function(){fileSelected(input.files[0]);});['dragenter','dragover'].forEach(function(eventName){zone.addEventListener(eventName,function(e){e.preventDefault();zone.classList.add('border-[#4bb878]','bg-[#edf9f3]');});});['dragleave','drop'].forEach(function(eventName){zone.addEventListener(eventName,function(e){e.preventDefault();zone.classList.remove('border-[#4bb878]','bg-[#edf9f3]');});});zone.addEventListener('drop',function(e){if(!e.dataTransfer.files.length)return;input.files=e.dataTransfer.files;fileSelected(input.files[0]);});})();</script>
+@endif
 @endsection

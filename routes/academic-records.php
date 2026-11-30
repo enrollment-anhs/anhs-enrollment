@@ -11,10 +11,6 @@ Route::get('/students/{student}', [AcademicRecordsController::class, 'show'])
     ->name('students.show');
 Route::get('/students/{student}/documents/{document}/view', [AcademicRecordsController::class, 'viewDocument'])
     ->name('students.documents.view');
-Route::get('/students/{student}/enrollments/{enrollment}/sf9', [AcademicRecordsController::class, 'studentSf9'])
-    ->name('students.sf9');
-Route::get('/students/{student}/sf10', [AcademicRecordsController::class, 'studentSf10'])
-    ->name('students.sf10');
 Route::get('/enrollments', [GuidanceDashboardController::class, 'enrollments'])
     ->name('enrollments.index');
 Route::get('/enrollments/create', [GuidanceEnrollmentController::class, 'create'])
@@ -45,6 +41,8 @@ Route::get('/enrollments/{enrollment}/print', [GuidanceDashboardController::clas
     ->name('enrollments.print');
 Route::post('/enrollments/print', [GuidanceDashboardController::class, 'printMultiple'])
     ->name('enrollments.print-multiple');
+Route::get('/documents', [GuidanceDashboardController::class, 'documentChecklistIndex'])
+    ->name('documents.index');
 Route::post('/documents/bulk-verify', [GuidanceDashboardController::class, 'bulkVerifyDocuments'])
     ->name('documents.bulk-verify');
 Route::post('/documents/{document}/verify', [GuidanceDashboardController::class, 'verifyDocument'])
