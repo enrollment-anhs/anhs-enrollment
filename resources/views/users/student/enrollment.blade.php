@@ -442,10 +442,20 @@
         @if (! empty($fromSectionId))
             <input type="hidden" name="from_section" value="{{ $fromSectionId }}">
         @endif
-        <div class="px-7 py-7 md:px-9">
-            <h2 class="text-2xl font-extrabold tracking-tight text-gray-800">{{ $heading ?? 'Enrollment Entry' }}</h2>
+        <div class="flex flex-col gap-4 px-7 py-7 md:flex-row md:items-start md:justify-between md:px-9">
+            <div>
+                <h2 class="text-2xl font-extrabold tracking-tight text-gray-800">{{ $heading ?? 'Enrollment Entry' }}</h2>
+                @unless ($isGuidanceEdit)
+                    <p class="mt-1 text-sm text-gray-500">{{ $subheading ?? 'Complete your enrollment information.' }}</p>
+                @endunless
+            </div>
             @unless ($isGuidanceEdit)
-                <p class="mt-1 text-sm text-gray-500">{{ $subheading ?? 'Complete your enrollment information.' }}</p>
+                @if ($activeYear)
+                    <p class="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[#296374]/20 bg-[#296374]/5 px-3 py-1.5 text-sm font-semibold text-[#296374] md:self-auto">
+                        <span class="text-xs font-bold uppercase tracking-wide text-[#296374]/70">Current School Year</span>
+                        <span>{{ $activeYear->school_year }}</span>
+                    </p>
+                @endif
             @endunless
         </div>
 
