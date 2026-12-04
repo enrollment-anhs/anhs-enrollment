@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\PasswordResetOtpController;
 use App\Http\Controllers\ForcePasswordController;
 use App\Http\Controllers\Guidance\GuidanceDashboardController;
 use App\Http\Controllers\Guidance\GuidanceEnrollmentController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Principal\PrincipalDashboardController;
 use App\Http\Controllers\RemediationController;
 use App\Http\Controllers\StaffAccountController;
@@ -18,10 +19,14 @@ use App\Models\Student;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/website-preview', [LandingController::class, 'index'])->name('website.preview');
+Route::get('/website-assets/hero', [LandingController::class, 'heroImage'])->name('website.hero-image');
+Route::get('/website-assets/contact-icons/{contact}', [LandingController::class, 'contactIcon'])->name('website.contact-icon');
+
 Route::get('/', function () {
     return Auth::check()
         ? redirect()->route('dashboard')
-        : view('landing');
+        : app(LandingController::class)->index(request());
 })->name('home');
 
 // The staff portal was moved to /staff-login. Keep the former endpoint

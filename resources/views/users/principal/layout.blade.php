@@ -154,6 +154,10 @@
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 9h1m4 0h1M9 12h1m4 0h1"></path></svg>
                             <span class="font-semibold">School Information</span>
                         </a>
+                        <a href="{{ route('principal.website-cms.edit') }}" class="sidebar-link {{ request()->routeIs('principal.website-cms.*') ? 'active' : '' }}">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm4 10l2-2 2 2 3-3 3 3M8 8h.01"></path></svg>
+                            <span class="font-semibold">Website CMS</span>
+                        </a>
                         <a href="{{ route('principal.academic-year-config.index') }}" class="sidebar-link {{ request()->routeIs('principal.academic-year-config.*', 'principal.grading-term-config.*', 'principal.senior-high-semester-config.*') ? 'active' : '' }}">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10m-11 9h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v11a2 2 0 002 2z"></path>

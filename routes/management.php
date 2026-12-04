@@ -11,12 +11,23 @@ use App\Http\Controllers\Admin\RoomConfigurationController;
 use App\Http\Controllers\Admin\SectionConfigurationController;
 use App\Http\Controllers\Admin\SubjectConfigurationController;
 use App\Http\Controllers\Admin\TeacherAssignmentController;
+use App\Http\Controllers\Admin\WebsiteCmsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/audit-trail', [\App\Http\Controllers\AuditTrailController::class, 'index'])->name('audit-trail.index');
 
 Route::get('/school-information', [\App\Http\Controllers\Admin\SchoolInformationController::class, 'edit'])->name('school-information.edit');
 Route::put('/school-information', [\App\Http\Controllers\Admin\SchoolInformationController::class, 'update'])->name('school-information.update');
+
+Route::get('/website-cms', [WebsiteCmsController::class, 'edit'])->name('website-cms.edit');
+Route::put('/website-cms/content', [WebsiteCmsController::class, 'updateContent'])->name('website-cms.content.update');
+Route::post('/website-cms/faqs', [WebsiteCmsController::class, 'storeFaq'])->name('website-cms.faqs.store');
+Route::put('/website-cms/faqs/{faq}', [WebsiteCmsController::class, 'updateFaq'])->name('website-cms.faqs.update');
+Route::delete('/website-cms/faqs/{faq}', [WebsiteCmsController::class, 'destroyFaq'])->name('website-cms.faqs.delete');
+Route::post('/website-cms/faqs/reorder', [WebsiteCmsController::class, 'reorderFaqs'])->name('website-cms.faqs.reorder');
+Route::post('/website-cms/contacts', [WebsiteCmsController::class, 'storeContact'])->name('website-cms.contacts.store');
+Route::put('/website-cms/contacts/{contact}', [WebsiteCmsController::class, 'updateContact'])->name('website-cms.contacts.update');
+Route::delete('/website-cms/contacts/{contact}', [WebsiteCmsController::class, 'destroyContact'])->name('website-cms.contacts.delete');
 
 Route::get('/users', [AdminUserController::class, 'index'])
     ->name('users');

@@ -20,6 +20,12 @@
         [x-cloak] {
             display: none !important;
         }
+
+        .website-rich-text h2 { margin: 0 0 .75rem; font-size: 1.5rem; font-weight: 700; color: #0C2C55; }
+        .website-rich-text h3 { margin: 0 0 .6rem; font-size: 1.2rem; font-weight: 700; color: #0C2C55; }
+        .website-rich-text p { margin: 0 0 1rem; }
+        .website-rich-text ul { margin: 0 0 1rem 1.25rem; list-style: disc; }
+        .website-rich-text ol { margin: 0 0 1rem 1.25rem; list-style: decimal; }
     </style>
 </head>
 
@@ -42,7 +48,7 @@
 
             <!-- Navigation links: compact menu below desktop width -->
             <nav id="primary-navigation" :class="mobileMenuOpen ? 'flex' : 'hidden'" class="absolute left-0 right-0 top-full flex-col gap-1 border-b border-gray-200 bg-white px-4 py-4 shadow-lg lg:static lg:flex lg:flex-row lg:items-center lg:gap-7 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none xl:gap-10">
-                <a @click="mobileMenuOpen = false" href="{{ route('home') }}" class="rounded px-3 py-2 text-sm font-medium uppercase tracking-wide text-[#0C2C55] transition hover:bg-gray-100 hover:text-[#0C2C55]/80 lg:px-0 lg:py-1 lg:hover:bg-transparent xl:text-base">Home</a>
+                <a @click="mobileMenuOpen = false" href="{{ !empty($isWebsitePreview) ? route('website.preview') : route('home') }}" class="rounded px-3 py-2 text-sm font-medium uppercase tracking-wide text-[#0C2C55] transition hover:bg-gray-100 hover:text-[#0C2C55]/80 lg:px-0 lg:py-1 lg:hover:bg-transparent xl:text-base">Home</a>
                 <a @click="mobileMenuOpen = false" href="#about-us" class="rounded px-3 py-2 text-sm font-medium uppercase tracking-wide text-[#0C2C55] transition hover:bg-gray-100 hover:text-[#0C2C55]/80 lg:px-0 lg:py-1 lg:hover:bg-transparent xl:text-base">About</a>
                 <a @click="mobileMenuOpen = false" href="#faq" class="rounded px-3 py-2 text-sm font-medium uppercase tracking-wide text-[#0C2C55] transition hover:bg-gray-100 hover:text-[#0C2C55]/80 lg:px-0 lg:py-1 lg:hover:bg-transparent xl:text-base">FAQ</a>
                 <a @click="mobileMenuOpen = false" href="#contact-us" class="rounded px-3 py-2 text-sm font-medium uppercase tracking-wide text-[#0C2C55] transition hover:bg-gray-100 hover:text-[#0C2C55]/80 lg:px-0 lg:py-1 lg:hover:bg-transparent xl:text-base">Contact Us</a>
@@ -51,7 +57,7 @@
     </header>
 
     <!-- Landing Hero -->
-    <div class="relative flex min-h-screen flex-col pt-20" style="background-image: url('{{ asset('images/high-school-image.jpg') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
+    <div class="relative flex min-h-screen flex-col pt-20" style="background-image: url('{{ $websiteContent->heroImageUrl() ?? asset('images/high-school-image.jpg') }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
         <div class="absolute inset-0 bg-gradient-to-r from-[#0C2C55]/90 via-[#0C2C55]/75 to-[#0C2C55]/30"></div>
 
         <div class="flex-1 flex items-center relative z-10">
@@ -132,32 +138,75 @@
             <div class="grid gap-8 md:grid-cols-2">
                 <div>
                     <h3 class="text-2xl font-semibold text-[#0C2C55] mb-4">Our Mission</h3>
-                    <p class="text-gray-700 leading-relaxed mb-6">
-                        Our mission is to provide quality education and empower students to achieve their full potential.
-                        We are committed to fostering academic excellence, character development, and preparing students
-                        for success in their chosen fields.
-                    </p>
-                    <p class="text-gray-700 leading-relaxed">
-                        Through innovative teaching methods and a supportive learning environment, we strive to create
-                        opportunities for every student to excel and make a positive impact in their communities.
-                    </p>
+                    <div class="website-rich-text text-gray-700 leading-relaxed">
+                        {!! \App\Support\WebsiteRichText::sanitize($websiteContent->mission) !!}
+                    </div>
                 </div>
                 <div>
                     <h3 class="text-2xl font-semibold text-[#0C2C55] mb-4">Our Vision</h3>
-                    <p class="text-gray-700 leading-relaxed mb-6">
-                        To be a leading educational institution recognized for academic excellence, innovation, and
-                        commitment to student success. We envision a future where every graduate is equipped with the
-                        knowledge, skills, and values needed to thrive in a rapidly changing world.
-                    </p>
-                    <p class="text-gray-700 leading-relaxed">
-                        Our vision extends beyond the classroom, aiming to develop well-rounded individuals who
-                        contribute meaningfully to society and lead with integrity and compassion.
-                    </p>
+                    <div class="website-rich-text text-gray-700 leading-relaxed">
+                        {!! \App\Support\WebsiteRichText::sanitize($websiteContent->vision) !!}
+                    </div>
                 </div>
             </div>
         </div>
     </section>
 
+    <!-- CMS-driven FAQ and contact sections -->
+    <section id="faq" class="bg-gray-50/95 px-4 py-12 backdrop-blur-sm sm:py-16" x-data="{ open: null }">
+        <div class="container mx-auto max-w-4xl">
+            <h2 class="mb-8 text-center text-3xl font-bold text-[#0C2C55] sm:mb-12 sm:text-4xl">Frequently Asked Questions</h2>
+            <div class="space-y-4">
+                @forelse ($faqs as $faq)
+                    <div class="overflow-hidden rounded-lg bg-white shadow-md">
+                        <button class="flex w-full items-center justify-between gap-4 px-4 py-4 text-left hover:bg-gray-50 sm:px-6" @click="open = open === {{ $faq->id }} ? null : {{ $faq->id }}">
+                            <span class="font-semibold text-[#0C2C55]">{{ $faq->question }}</span>
+                            <span class="text-xl text-[#0C2C55]" x-text="open === {{ $faq->id }} ? '−' : '+'"></span>
+                        </button>
+                        <div class="px-6 pb-4 text-gray-700" x-show="open === {{ $faq->id }}" x-transition>{!! nl2br(e($faq->answer)) !!}</div>
+                    </div>
+                @empty
+                    <p class="rounded-lg bg-white p-5 text-center text-gray-600 shadow-sm">Frequently asked questions will be posted soon.</p>
+                @endforelse
+            </div>
+        </div>
+    </section>
+    <section id="contact-us" class="bg-[#0C2C55] px-4 py-12 text-white sm:py-16">
+        <div class="container mx-auto max-w-6xl"><h2 class="mb-8 text-center text-3xl font-bold sm:mb-12 sm:text-4xl">Contact Us</h2>
+            <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="text-center sm:text-left">
+                    <div class="mb-4 flex justify-center sm:justify-start">
+                        <img src="{{ $school->logoDataUri() ?? asset('images/school-logo-dark.png') }}" alt="{{ $school->name }} logo" class="h-16 w-16 rounded-full bg-white/10 object-contain p-1">
+                    </div>
+                    <h3 class="text-xl font-semibold">{{ $school->name }}</h3>
+                    @if ($school->school_id)
+                        <p class="mt-1 text-sm text-white/80">School ID: {{ $school->school_id }}</p>
+                    @endif
+                    <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-white/80">{{ collect([$school->district, $school->division, $school->region])->filter()->implode("\n") }}</p>
+                </div>
+                @forelse ($contacts as $contact)
+                    <div class="text-center">
+                        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white/10">
+                            @if ($contact->iconUrl())<img src="{{ $contact->iconUrl() }}" alt="" class="h-8 w-8 object-contain">@else
+                                <span class="text-2xl">{{ match($contact->icon) { 'phone' => '☎', 'email' => '✉', 'location' => '⌖', 'clock' => '◷', 'globe' => '◎', default => '•' } }}</span>
+                            @endif
+                        </div>
+                        <h3 class="mb-2 text-xl font-semibold">{{ $contact->contact_type }}</h3>
+                        @forelse ($contact->informationItems as $information)
+                            <p class="whitespace-pre-line text-white/80">{{ $information->information }}</p>
+                        @empty
+                            <p class="whitespace-pre-line text-white/80">{{ $contact->contact_information }}</p>
+                        @endforelse
+                    </div>
+                @empty
+                    <p class="text-center text-white/80 sm:col-span-2 lg:col-span-4">Contact information will be posted soon.</p>
+                @endforelse
+            </div>
+        </div>
+    </section>
+
+    @if (false)
+    <!-- Legacy static FAQ and contact content retained only as a source reference. -->
     <!-- FAQ Section -->
     <section id="faq" class="bg-gray-50/95 px-4 py-12 backdrop-blur-sm sm:py-16" x-data="{ open: 0 }">
         <div class="container mx-auto max-w-4xl">
@@ -319,6 +368,7 @@
         </div>
     </section>
 
+    @endif
     <script>
         document.getElementById('status_lrn')?.addEventListener('input', function () {
             this.value = this.value.replace(/\D/g, '').slice(0, 12);
