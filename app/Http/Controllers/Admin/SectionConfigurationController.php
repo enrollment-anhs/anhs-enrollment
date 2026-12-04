@@ -85,16 +85,11 @@ class SectionConfigurationController extends Controller
 
         $selectedSection = null;
         $enrollments = collect();
-        $latestImport = null;
         if ($detailsTab && $request->integer('section') > 0) {
             $selectedSection = Section::query()->active()->with(['academicYear', 'gradeLevel', 'adviser'])->findOrFail($request->integer('section'));
             $enrollments = $selectedSection->enrollments()->with('student')
                 ->whereIn('enrollment_status_ID', \App\Models\EnrollmentStatus::activeIds())->get()
                 ->sortBy(fn ($enrollment) => strtolower(($enrollment->student?->last_name ?? '').' '.($enrollment->student?->first_name ?? '')))->values();
-            $latestImport = \App\Models\AdvisoryClassListImport::query()
-                ->select(['id', 'status', 'result', 'failure_message', 'total_students', 'processed_students'])
-                ->where('section_ID', $selectedSection->section_ID)
-                ->where('requested_by', $request->user()->staff_id)->latest('id')->first();
         }
 
         return view('users.admin.section-config', [
@@ -102,7 +97,6 @@ class SectionConfigurationController extends Controller
             'selectedSchoolYearId' => $syId,
             'selectedSection' => $selectedSection,
             'enrollments' => $enrollments,
-            'latestImport' => $latestImport,
             'sections' => $sections,
             'clusters' => $clusters,
             'academicYears' => $academicYears,
@@ -116,16 +110,6 @@ class SectionConfigurationController extends Controller
     public function downloadSf1(Section $section): \Symfony\Component\HttpFoundation\BinaryFileResponse
     {
         return \App\Support\Sf1Export::download($section);
-    }
-
-    public function importStudents(Request $request, Section $section): RedirectResponse
-    {
-        return app(\App\Support\SectionStudentImport::class)->importAdvisoryClassList($request, $section);
-    }
-
-    public function importStatus(Request $request, Section $section, int $import): \Illuminate\Http\JsonResponse
-    {
-        return app(\App\Support\SectionStudentImport::class)->advisoryClassListImportStatus($request, $section, $import);
     }
 
     public function copy(CopySectionsRequest $request): RedirectResponse

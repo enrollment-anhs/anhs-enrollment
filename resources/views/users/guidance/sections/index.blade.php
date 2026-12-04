@@ -1,8 +1,9 @@
-@extends('users.guidance.layout')
+@extends(\App\Support\AcademicPortal::layout('guidance'))
 
 @section('title', 'Sectioning')
 
 @section('content')
+@php($sectionsRoute = \App\Support\AcademicPortal::routeName('guidance.sections'))
 @include('users.guidance.enrollments.partials.result-toasts')
 
 <div class="mb-8">
@@ -30,7 +31,7 @@
 @endphp
 
 <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-    <form method="GET" action="{{ route('guidance.sections.index') }}" class="flex-1">
+    <form method="GET" action="{{ route($sectionsRoute.'.index') }}" class="flex-1">
         <input type="hidden" name="per_page" value="{{ request('per_page', 16) }}">
         <input type="hidden" name="view" value="{{ $viewMode }}">
 
@@ -67,23 +68,23 @@
                 </svg>
                 Apply
             </button>
-            <a href="{{ route('guidance.sections.index') }}" class="inline-flex h-10 items-center rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-600 transition hover:bg-gray-50">Reset</a>
+            <a href="{{ route($sectionsRoute.'.index') }}" class="inline-flex h-10 items-center rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-600 transition hover:bg-gray-50">Reset</a>
         </div>
     </form>
 
     <div class="flex flex-wrap items-center gap-3 shrink-0">
         <div class="inline-flex h-10 items-center rounded-lg border border-gray-200 bg-white p-1 shadow-sm" role="group" aria-label="Section view style">
-            <a href="{{ route('guidance.sections.index', array_merge($sectionViewQuery, ['view' => 'grid'])) }}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-bold transition {{ $viewMode === 'grid' ? 'bg-[#296374] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100' }}" aria-current="{{ $viewMode === 'grid' ? 'true' : 'false' }}">
+            <a href="{{ route($sectionsRoute.'.index', array_merge($sectionViewQuery, ['view' => 'grid'])) }}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-bold transition {{ $viewMode === 'grid' ? 'bg-[#296374] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100' }}" aria-current="{{ $viewMode === 'grid' ? 'true' : 'false' }}">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z"></path></svg>
                 Grid
             </a>
-            <a href="{{ route('guidance.sections.index', array_merge($sectionViewQuery, ['view' => 'list'])) }}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-bold transition {{ $viewMode === 'list' ? 'bg-[#296374] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100' }}" aria-current="{{ $viewMode === 'list' ? 'true' : 'false' }}">
+            <a href="{{ route($sectionsRoute.'.index', array_merge($sectionViewQuery, ['view' => 'list'])) }}" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-bold transition {{ $viewMode === 'list' ? 'bg-[#296374] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100' }}" aria-current="{{ $viewMode === 'list' ? 'true' : 'false' }}">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 List
             </a>
         </div>
         @if ($sectionsList->isNotEmpty())
-            <a href="{{ route('guidance.sections.master-list') . (request()->getQueryString() ? '?' . request()->getQueryString() : '') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
+            <a href="{{ route($sectionsRoute.'.master-list') . (request()->getQueryString() ? '?' . request()->getQueryString() : '') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                 Print
             </a>
@@ -108,7 +109,7 @@
                     : 'No adviser';
             @endphp
 
-            <a href="{{ route('guidance.sections.show', $section) }}" class="group relative rounded-lg border border-gray-200/80 bg-white p-5 shadow-md shadow-slate-200/70 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-300/70 focus:outline-none focus:ring-2 focus:ring-[#296374]/30 {{ $viewMode === 'list' ? 'flex min-h-0 flex-col gap-4 sm:flex-row sm:items-center' : 'block min-h-[190px]' }}">
+            <a href="{{ route($sectionsRoute.'.show', $section) }}" class="group relative rounded-lg border border-gray-200/80 bg-white p-5 shadow-md shadow-slate-200/70 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-slate-300/70 focus:outline-none focus:ring-2 focus:ring-[#296374]/30 {{ $viewMode === 'list' ? 'flex min-h-0 flex-col gap-4 sm:flex-row sm:items-center' : 'block min-h-[190px]' }}">
                 <span class="absolute right-0 top-4 rounded-l-sm {{ $badgeColor }} px-3 py-1 text-[11px] font-bold lowercase text-white shadow-sm">{{ $statusLabel }}</span>
 
                 <div class="flex items-start gap-4 pr-16 {{ $viewMode === 'list' ? 'sm:min-w-[220px] sm:flex-1' : '' }}">
@@ -171,7 +172,7 @@
         <div class="border-b border-gray-200 bg-gradient-to-r from-[#296374]/10 to-transparent p-6">
             <h3 class="text-xl font-bold text-gray-800">Add Section</h3>
         </div>
-        <form id="sectionForm" class="space-y-4 p-6" action="{{ route('guidance.sections.store') }}" method="POST">
+        <form id="sectionForm" class="space-y-4 p-6" action="{{ route($sectionsRoute.'.store') }}" method="POST">
             @csrf
             <div>
                 <label for="section_grade_level" class="mb-1 block text-sm font-semibold text-gray-700">Grade Level</label>

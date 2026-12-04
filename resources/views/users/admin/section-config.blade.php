@@ -7,7 +7,7 @@
 @section('title', 'Sections')
 
 @push('toasts')
-    @include('users.admin.partials.section-toasts')
+    @include('users.admin.partials.section-toasts', ['latestImport' => null])
 @endpush
 
 @section('content')

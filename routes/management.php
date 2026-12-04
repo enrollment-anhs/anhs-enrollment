@@ -159,7 +159,3 @@ Route::delete('/teacher-assignments/{assignment}', [TeacherAssignmentController:
 
 Route::get('/section-configuration/{section}/students/sf1', [SectionConfigurationController::class, 'downloadSf1'])
     ->name('section-config.sf1');
-Route::post('/section-configuration/{section}/students/import', [SectionConfigurationController::class, 'importStudents'])
-    ->name('section-config.import');
-Route::get('/section-configuration/{section}/students/import/{import}/status', [SectionConfigurationController::class, 'importStatus'])
-    ->name('section-config.import-status');

@@ -111,7 +111,7 @@
                     </a>
 
                     <div class="space-y-1">
-                        <p class="px-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Academic Records</p>
+                        <p class="px-3 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Academic Management</p>
                         <a href="{{ route('principal.enrollments.index') }}" class="sidebar-link {{ request()->routeIs('principal.enrollments.*') ? 'active' : '' }}">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l3.414 3.414A1 1 0 0117 7.414V19a2 2 0 01-2 2z"></path>
@@ -127,6 +127,10 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4a4 4 0 100 8 4 4 0 000-8zM6 20a6 6 0 0112 0v1H6v-1z"></path>
                             </svg>
                             <span class="font-semibold">Student Masterlist</span>
+                        </a>
+                        <a href="{{ route('principal.sections.index') }}" class="sidebar-link {{ request()->routeIs('principal.sections.*') ? 'active' : '' }}">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                            <span class="font-semibold">Sections</span>
                         </a>
                         {{-- <a href="{{ route('principal.grade-releases') }}" class="sidebar-link {{ request()->routeIs('principal.grade-releases*') ? 'active' : '' }}">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -182,12 +186,12 @@
                             </svg>
                             <span class="font-semibold">Attendance Configuration</span>
                         </a> --}}
-                        <a href="{{ route('principal.section-config.index') }}" class="sidebar-link {{ request()->routeIs('principal.section-config.*') ? 'active' : '' }}">
+                        {{-- Legacy section configuration is superseded by Academic Management > Sections.
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
                             </svg>
                             <span class="font-semibold">Sections</span>
-                        </a>
+                        </a> --}}
                         {{-- <a href="{{ route('principal.room-config.index') }}" class="sidebar-link {{ request()->routeIs('principal.room-config.*') ? 'active' : '' }}">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V3h14v18M9 21v-6h6v6M9 7h1m4 0h1M9 11h1m4 0h1"></path>

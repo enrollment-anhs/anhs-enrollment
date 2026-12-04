@@ -1253,7 +1253,7 @@ class GuidanceDashboardController extends Controller
         $count = $enrollments->count();
 
         return redirect()
-            ->route('guidance.sections.show', $section)
+            ->route(\App\Support\AcademicPortal::routeName('guidance.sections.show'), $section)
             ->with('toast_success', "{$count} student(s) transferred to {$targetSection->name}.");
     }
 

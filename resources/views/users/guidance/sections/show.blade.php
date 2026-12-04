@@ -1,8 +1,10 @@
-@extends('users.guidance.layout')
+@extends(\App\Support\AcademicPortal::layout('guidance'))
 
 @section('title', 'Section Details')
 
 @section('content')
+@php($sectionsRoute = \App\Support\AcademicPortal::routeName('guidance.sections'))
+@php($enrollmentsRoute = \App\Support\AcademicPortal::routeName('guidance.enrollments'))
 @include('users.guidance.enrollments.partials.result-toasts')
 
 @php
@@ -70,7 +72,7 @@
 @endphp
 
 <div class="mb-6">
-    <a href="{{ route('guidance.sections.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#296374] transition hover:underline">
+    <a href="{{ route($sectionsRoute.'.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#296374] transition hover:underline">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
         Back to Sectioning
     </a>
@@ -97,13 +99,13 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
             </svg>
         </button>
-        <a href="{{ route('guidance.sections.class-list', $section) }}" target="_blank" rel="noopener noreferrer" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 transition hover:border-[#296374]/40 hover:text-[#296374]" aria-label="Print class list">
+        <a href="{{ route($sectionsRoute.'.class-list', $section) }}" target="_blank" rel="noopener noreferrer" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 transition hover:border-[#296374]/40 hover:text-[#296374]" aria-label="Print class list">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
         </a>
     </div>
 </div>
 
-<form method="POST" action="{{ route('guidance.sections.transfer', $section) }}" id="transferStudentsForm" class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+<form method="POST" action="{{ route($sectionsRoute.'.transfer', $section) }}" id="transferStudentsForm" class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
     @csrf
     <input type="hidden" name="target_section_id" id="transferTargetSectionId" value="{{ old('target_section_id') }}">
 
@@ -188,7 +190,7 @@
                             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize {{ $statusClasses }}">{{ $enrollment->enrollment_status_label ?: '-' }}</span>
                         </td>
                         <td class="px-4 py-3 text-right lg:px-6">
-                            <a href="{{ route('guidance.enrollments.show', ['enrollment' => $enrollment, 'from_section' => $section->section_ID]) }}" title="View enrollment details" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-[#296374]/30 hover:bg-[#296374]/5 hover:text-[#296374]">
+                            <a href="{{ route($enrollmentsRoute.'.show', ['enrollment' => $enrollment, 'from_section' => $section->section_ID]) }}" title="View enrollment details" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-[#296374]/30 hover:bg-[#296374]/5 hover:text-[#296374]">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.46 12C3.73 7.94 7.52 5 12 5s8.27 2.94 9.54 7c-1.27 4.06-5.06 7-9.54 7S3.73 16.06 2.46 12z"></path></svg>
                             </a>
                         </td>
@@ -344,7 +346,7 @@
             <h3 class="text-xl font-bold text-gray-800">Section details</h3>
             <p class="mt-1 text-sm text-gray-500">Update capacity, adviser{{ $isSeniorHigh ? ', and cluster' : '' }}.</p>
         </div>
-        <form id="sectionSettingsForm" class="space-y-4 p-6" action="{{ route('guidance.sections.update', $section) }}" method="POST">
+        <form id="sectionSettingsForm" class="space-y-4 p-6" action="{{ route($sectionsRoute.'.update', $section) }}" method="POST">
             @csrf
             @method('PATCH')
 

@@ -59,3 +59,14 @@ Route::get('/documents/{document}/view', [GuidanceDashboardController::class, 'v
     ->name('documents.view');
 Route::get('/reports/enrollment', [\App\Http\Controllers\Guidance\EnrollmentReportController::class, 'index'])->name('reports.enrollment');
 Route::get('/reports/promotion', [\App\Http\Controllers\Guidance\PromotionReportController::class, 'index'])->name('reports.promotion');
+
+Route::get('/sections', [GuidanceDashboardController::class, 'sectionsIndex'])->name('sections.index');
+Route::post('/sections', [GuidanceDashboardController::class, 'storeSection'])->name('sections.store');
+Route::get('/sections/master-list', [GuidanceDashboardController::class, 'sectionsMasterList'])->name('sections.master-list');
+Route::get('/sections/{section}', [GuidanceDashboardController::class, 'sectionsShow'])->name('sections.show');
+Route::patch('/sections/{section}/capacity', [GuidanceDashboardController::class, 'updateSectionCapacity'])->name('sections.capacity.update');
+Route::patch('/sections/{section}', [GuidanceDashboardController::class, 'updateSection'])->name('sections.update');
+Route::post('/sections/{section}/transfer', [GuidanceDashboardController::class, 'transferSectionStudents'])->name('sections.transfer');
+Route::get('/sections/{section}/class-list', [GuidanceDashboardController::class, 'sectionsClassList'])->name('sections.class-list');
+Route::get('/sections/{section}/class-list/pdf', [GuidanceDashboardController::class, 'sectionsClassList'])->name('sections.class-list.pdf');
+Route::get('/sections/master-list/pdf', [GuidanceDashboardController::class, 'sectionsMasterList'])->name('sections.master-list.pdf');

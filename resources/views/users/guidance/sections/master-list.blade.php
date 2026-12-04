@@ -26,10 +26,11 @@
     </style>
 </head>
 <body>
+    @php($sectionsRoute = \App\Support\AcademicPortal::routeName('guidance.sections'))
     @if (empty($forPdf))
         <div class="no-print">
             <button type="button" class="button" onclick="window.print()">Print</button>
-            <a href="{{ route('guidance.sections.index').(request()->getQueryString() ? '?'.request()->getQueryString() : '') }}" class="button button-secondary">Back to Sections</a>
+            <a href="{{ route($sectionsRoute.'.index').(request()->getQueryString() ? '?'.request()->getQueryString() : '') }}" class="button button-secondary">Back to Sections</a>
         </div>
     @endif
 

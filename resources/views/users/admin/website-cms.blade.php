@@ -22,7 +22,7 @@
         <div data-cms-toast class="fixed right-4 top-24 z-[100] flex max-w-sm items-start gap-3 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm font-medium text-red-800 shadow-xl"><span>{{ session('error') }}</span><button type="button" data-dismiss-cms-toast class="text-lg leading-none text-red-800/70">&times;</button></div>
     @endif
     @if ($errors->any())
-        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Please correct the highlighted fields.</div>
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><p class="font-semibold">Please correct the following:</p><ul class="mt-1 list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
 
     <div class="flex flex-wrap gap-2 border-b border-gray-200" role="tablist" aria-label="Website CMS sections">
@@ -42,9 +42,9 @@
                 <p class="mt-1 text-sm text-gray-600">Use a wide school photo for the best result on desktop and mobile.</p>
                 <label class="mt-5 flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-[#296374]/30 bg-white px-4 py-8 text-center transition hover:border-[#296374] hover:bg-[#296374]/[0.03]">
                     <span><span class="block text-sm font-semibold text-[#296374]">Choose image</span><span class="mt-1 block text-xs text-gray-500">JPG, PNG, or WebP · up to 5 MB</span></span>
-                    <input type="file" name="hero_image" accept="image/jpeg,image/png,image/webp" class="sr-only" data-hero-upload>
+                    <input type="file" name="hero_image" accept="image/jpeg,image/png,image/webp" class="sr-only" data-hero-upload data-max-bytes="5242880" data-max-width="5000" data-max-height="5000">
                 </label>
-                <p id="hero-upload-name" class="mt-2 min-h-5 text-xs text-gray-500">No new image selected.</p>
+                <p id="hero-upload-name" class="mt-2 min-h-5 text-xs text-gray-500">No new image selected.</p><p class="text-xs text-gray-500">Requirements: JPG, PNG, or WebP; maximum 5 MB; and no more than 5,000 × 5,000 pixels.</p><p id="hero-upload-error" class="mt-1 hidden text-xs font-medium text-red-700" role="alert"></p>
                 <label class="mt-4 inline-flex items-center gap-2 text-sm text-gray-600"><input type="checkbox" name="remove_hero_image" value="1" class="rounded border-gray-300"> Remove current image</label>
             </div>
             <div class="overflow-hidden rounded-xl border border-gray-200 bg-gray-50 p-3">
@@ -113,7 +113,7 @@
     </section>
     <dialog id="contact-modal" class="fixed left-1/2 top-1/2 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl p-0 shadow-2xl backdrop:bg-slate-900/50">
         <form id="contact-form" method="POST" enctype="multipart/form-data" class="p-5 sm:p-6">@csrf<input type="hidden" name="_tab" value="contacts"><input id="contact-method" type="hidden" name="_method" value="POST">
-            <div class="flex items-center justify-between"><h2 id="contact-modal-title" class="text-lg font-bold text-[#296374]">Add Contact</h2><button type="button" data-close-contact-modal class="text-2xl text-gray-500">&times;</button></div>
+                <div class="flex items-center justify-between"><h2 id="contact-modal-title" class="text-lg font-bold text-[#296374]">Add Contact</h2><button type="button" data-close-contact-modal class="text-2xl text-gray-500">&times;</button></div><p class="mt-2 text-xs text-gray-500">Uploaded contact icons must be JPG, PNG, or WebP files no larger than 2 MB.</p>
             <div class="mt-5 space-y-4"><div><label class="mb-1 block text-sm font-semibold text-gray-700">Contact Label</label><input id="contact-label" name="contact_label" required maxlength="100" placeholder="e.g. Admissions Office" class="w-full rounded-lg border border-gray-300 px-3 py-2"></div><div><div class="mb-1 flex items-center justify-between"><label class="text-sm font-semibold text-gray-700">Information</label><button type="button" id="add-contact-information" class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#296374] text-lg text-white" title="Add another information field">+</button></div><div id="contact-information-fields" class="space-y-2"></div></div><div class="grid gap-4 sm:grid-cols-2"><div><label class="mb-1 block text-sm font-semibold text-gray-700">Built-in icon</label><select id="contact-icon" name="icon" class="w-full rounded-lg border border-gray-300 px-3 py-2"><option value="">None</option>@foreach ($icons as $icon)<option value="{{ $icon }}">{{ ucfirst($icon) }}</option>@endforeach</select></div><div><label class="mb-1 block text-sm font-semibold text-gray-700">Upload icon</label><input name="icon_file" type="file" accept="image/jpeg,image/png,image/webp" class="w-full text-sm text-gray-700"><label id="remove-contact-icon" class="mt-2 hidden text-sm text-gray-600"><input type="checkbox" name="remove_icon" value="1"> Remove uploaded icon</label></div></div><div><label class="mb-1 block text-sm font-semibold text-gray-700">Order</label><input id="contact-order" name="sort_order" type="number" min="0" required class="w-32 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-gray-600"></div></div>
             <div class="mt-6 flex justify-end gap-3"><button type="button" data-close-contact-modal class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Cancel</button><button id="contact-submit" class="rounded-lg bg-[#296374] px-4 py-2 text-sm font-semibold text-white">Add Contact</button></div>
         </form>
@@ -205,10 +205,43 @@
     document.querySelector('[data-hero-upload]')?.addEventListener('change', (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
+        const input = event.target;
+        const error = document.getElementById('hero-upload-error');
+        const showError = (message) => {
+            input.value = '';
+            document.getElementById('hero-upload-name').textContent = 'No new image selected.';
+            error.textContent = message;
+            error.classList.remove('hidden');
+        };
+        error.classList.add('hidden');
+        if (file.size > Number(input.dataset.maxBytes)) {
+            showError('This image is too large. Choose an image that is 5 MB or smaller.');
+            return;
+        }
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            showError('Unsupported image format. Choose a JPG, PNG, or WebP image.');
+            return;
+        }
         document.getElementById('hero-upload-name').textContent = file.name;
         const reader = new FileReader();
-        reader.addEventListener('load', () => { document.getElementById('hero-image-preview').src = reader.result; });
+        reader.addEventListener('load', () => {
+            const image = new Image();
+            image.addEventListener('load', () => {
+                if (image.naturalWidth > Number(input.dataset.maxWidth) || image.naturalHeight > Number(input.dataset.maxHeight)) {
+                    showError('This image is too large in dimensions. Choose one no larger than 5,000 × 5,000 pixels.');
+                    return;
+                }
+                document.getElementById('hero-image-preview').src = reader.result;
+            });
+            image.src = reader.result;
+        });
         reader.readAsDataURL(file);
+    });
+    document.querySelector('#contact-form input[name="icon_file"]')?.addEventListener('change', (event) => {
+        const input = event.target;
+        const file = input.files?.[0];
+        input.setCustomValidity(file && file.size > 2097152 ? 'This contact icon is too large. Choose an image that is 2 MB or smaller.' : '');
+        if (input.validationMessage) input.reportValidity();
     });
 
     const addFaqModal = document.getElementById('faq-add-modal');

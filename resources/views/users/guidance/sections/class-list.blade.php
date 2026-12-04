@@ -30,11 +30,12 @@
     </style>
 </head>
 <body>
+    @php($sectionsRoute = \App\Support\AcademicPortal::routeName('guidance.sections'))
     @if(empty($forPdf))
     <div class="no-print" style="margin-bottom: 12px;">
         <button type="button" onclick="window.print()" class="btn">Print</button>
-        <a href="{{ route('guidance.sections.class-list.pdf', $section) }}" class="btn btn-pdf">Download PDF</a>
-        <a href="{{ route('guidance.sections.show', $section) }}" class="btn btn-back">Back to section</a>
+        <a href="{{ route($sectionsRoute.'.class-list.pdf', $section) }}" class="btn btn-pdf">Download PDF</a>
+        <a href="{{ route($sectionsRoute.'.show', $section) }}" class="btn btn-back">Back to section</a>
     </div>
     @endif
 

@@ -34,6 +34,11 @@ class WebsiteCmsController extends Controller
             'vision' => ['nullable', 'string', 'max:5000'],
             'hero_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=5000,max_height=5000'],
             'remove_hero_image' => ['nullable', 'boolean'],
+        ], [
+            'hero_image.image' => 'The hero upload must be an image file.',
+            'hero_image.mimes' => 'The hero image must be a JPG, PNG, or WebP file.',
+            'hero_image.max' => 'The hero image must not be larger than 5 MB.',
+            'hero_image.dimensions' => 'The hero image must be no wider or taller than 5,000 pixels.',
         ]);
         $newPath = $request->hasFile('hero_image') ? $request->file('hero_image')->store('website/hero', 'public') : null;
         $data['mission'] = WebsiteRichText::sanitize($data['mission'] ?? null);
@@ -173,6 +178,10 @@ class WebsiteCmsController extends Controller
             'icon_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_icon' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+        ], [
+            'icon_file.image' => 'The contact icon upload must be an image file.',
+            'icon_file.mimes' => 'The contact icon must be a JPG, PNG, or WebP file.',
+            'icon_file.max' => 'The contact icon must not be larger than 2 MB.',
         ]);
         unset($data['icon_file'], $data['remove_icon']);
         $data['contact_type'] = $data['contact_label'];
