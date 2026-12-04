@@ -40,8 +40,10 @@ class Religion extends Model
      */
     public static function options(): Collection
     {
-        return self::query()
+        $options = self::query()
             ->orderBy('id')
             ->pluck('name');
+
+        return $options->isNotEmpty() ? $options : collect(self::names());
     }
 }

@@ -7,6 +7,7 @@ use App\Models\Cluster;
 use App\Models\Enrollment;
 use App\Models\GradeLevel;
 use App\Models\LearnerType;
+use App\Models\MotherTongue;
 use App\Models\Religion;
 use App\Models\Student;
 use App\Models\StudentApplication;
@@ -52,6 +53,7 @@ class StudentEnrollmentForm
             'suffixOptions' => StudentApplication::suffixOptions(),
             'earliestBirthdate' => StudentApplication::EARLIEST_BIRTHDATE,
             'religions' => Religion::options(),
+            'motherTongues' => MotherTongue::options(),
             'activeYear' => AcademicYear::query()->where('status', true)->first(),
             'hasEnrollment' => false,
             'currentEnrollment' => null,
@@ -118,8 +120,16 @@ class StudentEnrollmentForm
             'gender' => ['required', 'in:Male,Female'],
             'contact_no' => ['required', 'regex:/^\+63\d{10}$/'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('students', 'email')->ignore($ignoreStudentId)],
-            'religion' => ['required', 'string', Rule::exists('religions', 'name')],
-            'mother_tongue' => ['required', 'string', 'max:255'],
+            'religion' => ['required', 'string', Rule::in([...Religion::names(), 'Other'])],
+            'religion_other' => [
+                Rule::requiredIf(fn (): bool => request()->input('religion') === 'Other'),
+                'nullable', 'string', 'max:255',
+            ],
+            'mother_tongue' => ['required', 'string', Rule::in([...MotherTongue::names(), 'Other'])],
+            'mother_tongue_other' => [
+                Rule::requiredIf(fn (): bool => request()->input('mother_tongue') === 'Other'),
+                'nullable', 'string', 'max:255',
+            ],
             'ip_community' => ['required', 'in:No,Yes'],
             'ip_details' => ['nullable', 'string', 'max:255'],
             'four_ps_beneficiary' => ['required', 'in:No,Yes'],
@@ -302,6 +312,8 @@ class StudentEnrollmentForm
 
         $enrollment->loadMissing([
             'student.profile',
+            'student.religionSelection.religion',
+            'student.motherTongueSelection.motherTongue',
             'student.guardians',
             'student.addresses',
             'cluster.track',
@@ -350,8 +362,14 @@ class StudentEnrollmentForm
             'gender' => filled($student?->sex) ? ucfirst((string) $student->sex) : '',
             'contact_no' => $student?->contact_no,
             'email' => $student?->email,
-            'religion' => $student?->religion,
-            'mother_tongue' => $student?->mother_tongue,
+            'religion' => $student?->religionSelection?->religion?->name
+                ?? ($student?->religionSelection?->other_name ? 'Other' : (filled($student?->religion) && ! in_array($student?->religion, Religion::names(), true) ? 'Other' : $student?->religion)),
+            'religion_other' => $student?->religionSelection?->other_name
+                ?? (! in_array($student?->religion, Religion::names(), true) ? $student?->religion : null),
+            'mother_tongue' => $student?->motherTongueSelection?->motherTongue?->name
+                ?? ($student?->motherTongueSelection?->other_name ? 'Other' : (filled($student?->mother_tongue) && ! in_array($student?->mother_tongue, MotherTongue::names(), true) ? 'Other' : $student?->mother_tongue)),
+            'mother_tongue_other' => $student?->motherTongueSelection?->other_name
+                ?? (! in_array($student?->mother_tongue, MotherTongue::names(), true) ? $student?->mother_tongue : null),
             'ip_community' => $profile?->is_ip ? 'Yes' : 'No',
             'ip_details' => $profile?->ip_community,
             'four_ps_beneficiary' => $profile?->is_4ps ? 'Yes' : 'No',

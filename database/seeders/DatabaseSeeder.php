@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             GradeLevelSeeder::class,
             SchoolInformationSeeder::class,
             ReligionSeeder::class,
+            MotherTongueSeeder::class,
             AcademicYearSeeder::class,
             SectionSeeder::class,
             MovementReasonSeeder::class,

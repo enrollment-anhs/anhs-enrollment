@@ -138,6 +138,16 @@ class Student extends Authenticatable
         return $this->hasOne(StudentProfile::class, 'student_ID');
     }
 
+    public function motherTongueSelection(): HasOne
+    {
+        return $this->hasOne(StudentMotherTongue::class, 'student_ID');
+    }
+
+    public function religionSelection(): HasOne
+    {
+        return $this->hasOne(StudentReligion::class, 'student_ID');
+    }
+
     public function guardians(): HasMany
     {
         return $this->hasMany(StudentGuardian::class, 'student_ID');

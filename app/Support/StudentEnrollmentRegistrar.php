@@ -6,12 +6,16 @@ use App\Models\AcademicYear;
 use App\Models\Enrollment;
 use App\Models\EnrollmentStatus;
 use App\Models\GradeLevel;
+use App\Models\MotherTongue;
 use App\Models\PlacementStatus;
+use App\Models\Religion;
 use App\Models\Student;
 use App\Models\StudentAddress;
 use App\Models\StudentApplication;
 use App\Models\StudentGuardian;
+use App\Models\StudentMotherTongue;
 use App\Models\StudentProfile;
+use App\Models\StudentReligion;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -49,8 +53,12 @@ class StudentEnrollmentRegistrar
                 'sex' => isset($validated['gender']) ? strtolower($validated['gender']) : null,
                 'birthdate' => $validated['birthdate'],
                 'birthplace' => $validated['birthplace'] ?? null,
-                'mother_tongue' => $validated['mother_tongue'] ?? null,
-                'religion' => $validated['religion'] ?? null,
+                'mother_tongue' => $validated['mother_tongue'] === 'Other'
+                    ? ($validated['mother_tongue_other'] ?? null)
+                    : ($validated['mother_tongue'] ?? null),
+                'religion' => $validated['religion'] === 'Other'
+                    ? ($validated['religion_other'] ?? null)
+                    : ($validated['religion'] ?? null),
                 'status' => 'pending',
                 'submitted_at' => now(),
             ]);
@@ -82,6 +90,8 @@ class StudentEnrollmentRegistrar
             $enrollment->setRelation('academicYear', $academicYear);
             $enrollment->markRecommendedIfOverage();
             self::syncRelatedRecords($student->id, $validated);
+            self::syncReligion($student->id, $validated);
+            self::syncMotherTongue($student->id, $validated);
 
             $createdEnrollmentId = $enrollment->enrollment_ID;
         });
@@ -144,9 +154,15 @@ class StudentEnrollmentRegistrar
                 'sex' => strtolower($validated['gender']),
                 'birthdate' => $validated['birthdate'],
                 'birthplace' => $validated['birthplace'] ?? null,
-                'mother_tongue' => $validated['mother_tongue'] ?? null,
-                'religion' => $validated['religion'] ?? null,
+                'mother_tongue' => $validated['mother_tongue'] === 'Other'
+                    ? ($validated['mother_tongue_other'] ?? null)
+                    : ($validated['mother_tongue'] ?? null),
+                'religion' => $validated['religion'] === 'Other'
+                    ? ($validated['religion_other'] ?? null)
+                    : ($validated['religion'] ?? null),
             ]);
+            self::syncReligion($student->id, $validated);
+            self::syncMotherTongue($student->id, $validated);
 
             $previousGradeId = (int) $enrollment->grade_ID;
             $previousClusterId = $enrollment->cluster_ID ? (int) $enrollment->cluster_ID : null;
@@ -212,6 +228,42 @@ class StudentEnrollmentRegistrar
         StudentPlacementTestNotifier::sendIfNewlyRecommended($enrollment, $previousPlacementStatus);
 
         return $enrollment;
+    }
+
+    /** @param array<string, mixed> $validated */
+    public static function syncMotherTongue(int $studentId, array $validated): void
+    {
+        $isOther = ($validated['mother_tongue'] ?? null) === 'Other';
+        $otherName = $isOther ? ($validated['mother_tongue_other'] ?? null) : null;
+        $tongue = $isOther ? null : MotherTongue::query()->firstOrCreate([
+            'name' => $validated['mother_tongue'],
+        ]);
+
+        StudentMotherTongue::query()->updateOrCreate(
+            ['student_ID' => $studentId],
+            [
+                'mother_tongue_id' => $tongue?->id,
+                'other_name' => $otherName,
+            ],
+        );
+    }
+
+    /** @param array<string, mixed> $validated */
+    public static function syncReligion(int $studentId, array $validated): void
+    {
+        $isOther = ($validated['religion'] ?? null) === 'Other';
+        $otherName = $isOther ? ($validated['religion_other'] ?? null) : null;
+        $religion = $isOther ? null : Religion::query()->firstOrCreate([
+            'name' => $validated['religion'],
+        ]);
+
+        StudentReligion::query()->updateOrCreate(
+            ['student_ID' => $studentId],
+            [
+                'religion_id' => $religion?->id,
+                'other_name' => $otherName,
+            ],
+        );
     }
 
     /** @param array<string, mixed> $validated */

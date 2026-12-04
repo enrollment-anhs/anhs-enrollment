@@ -36,6 +36,12 @@
     $formAction = $enrollmentStoreUrl ?? route($enrollmentStoreRoute ?? 'register.store');
     $birthdateValue = $value('birthdate', optional(optional($application)->birthdate)->format('Y-m-d'));
     $computedAge = $birthdateValue ? \Illuminate\Support\Carbon::parse($birthdateValue)->age : '';
+    $storedMotherTongue = optional($application)->mother_tongue;
+    $selectedMotherTongue = $value('mother_tongue', in_array($storedMotherTongue, \App\Models\MotherTongue::names(), true) ? $storedMotherTongue : (filled($storedMotherTongue) ? 'Other' : ''));
+    $otherMotherTongue = $value('mother_tongue_other', $selectedMotherTongue === 'Other' ? $storedMotherTongue : '');
+    $storedReligion = optional($application)->religion;
+    $selectedReligion = $value('religion', in_array($storedReligion, \App\Models\Religion::names(), true) ? $storedReligion : (filled($storedReligion) ? 'Other' : ''));
+    $otherReligion = $value('religion_other', $selectedReligion === 'Other' ? $storedReligion : '');
 @endphp
 <style>
     .enrollment-clean-shell {
@@ -674,16 +680,29 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-500 mb-2">Religion<span id="required_field">*</span></label>
-                    <select name="religion" class="w-full border border-gray-300 rounded-md px-4 py-3 focus:ring-2 focus:ring-[#296374]/20 focus:border-[#296374] outline-none transition-all text-gray-700 bg-white shadow-sm" required>
+                    <select id="religion" name="religion" class="w-full border border-gray-300 rounded-md px-4 py-3 focus:ring-2 focus:ring-[#296374]/20 focus:border-[#296374] outline-none transition-all text-gray-700 bg-white shadow-sm" required>
                         <option value="">Select Religion</option>
                         @foreach ($religions as $religion)
-                            <option value="{{ $religion }}" {{ $value('religion', optional($application)->religion) === $religion ? 'selected' : '' }}>{{ $religion }}</option>
+                            <option value="{{ $religion }}" @selected($selectedReligion === $religion)>{{ $religion }}</option>
                         @endforeach
+                        <option value="Other" @selected($selectedReligion === 'Other')>Other (please specify)</option>
                     </select>
+                    <div id="religion_other_container" class="mt-2 hidden">
+                        <input id="religion_other" type="text" name="religion_other" placeholder="Specify religion" value="{{ $otherReligion }}" class="w-full border border-gray-300 rounded-md px-4 py-3 focus:ring-2 focus:ring-[#296374]/20 focus:border-[#296374] outline-none transition-all text-gray-700 bg-white shadow-sm" data-capitalize autocapitalize="words">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-500 mb-2">Mother Tongue<span id="required_field">*</span></label>
-                    <input type="text" name="mother_tongue" placeholder="Enter mother tongue" value="{{ $value('mother_tongue', optional($application)->mother_tongue) }}" class="w-full border border-gray-300 rounded-md px-4 py-3 focus:ring-2 focus:ring-[#296374]/20 focus:border-[#296374] outline-none transition-all text-gray-700 bg-white shadow-sm" data-capitalize required autocapitalize="words">
+                    <select id="mother_tongue" name="mother_tongue" class="w-full border border-gray-300 rounded-md px-4 py-3 focus:ring-2 focus:ring-[#296374]/20 focus:border-[#296374] outline-none transition-all text-gray-700 bg-white shadow-sm" required>
+                        <option value="">Select Mother Tongue</option>
+                        @foreach ($motherTongues as $motherTongue)
+                            <option value="{{ $motherTongue }}" @selected($selectedMotherTongue === $motherTongue)>{{ $motherTongue }}</option>
+                        @endforeach
+                        <option value="Other" @selected($selectedMotherTongue === 'Other')>Other (please specify)</option>
+                    </select>
+                    <div id="mother_tongue_other_container" class="mt-2 hidden">
+                        <input id="mother_tongue_other" type="text" name="mother_tongue_other" placeholder="Specify mother tongue" value="{{ $otherMotherTongue }}" class="w-full border border-gray-300 rounded-md px-4 py-3 focus:ring-2 focus:ring-[#296374]/20 focus:border-[#296374] outline-none transition-all text-gray-700 bg-white shadow-sm" data-capitalize autocapitalize="words">
+                    </div>
                 </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
@@ -980,6 +999,12 @@
     const ipDetails = document.getElementById('ip_details_container');
     const fourPsDetails = document.getElementById('four_ps_details_container');
     const pwdDetails = document.getElementById('pwd_details_container');
+    const motherTongueSelect = document.getElementById('mother_tongue');
+    const motherTongueOther = document.getElementById('mother_tongue_other_container');
+    const motherTongueOtherInput = document.getElementById('mother_tongue_other');
+    const religionSelect = document.getElementById('religion');
+    const religionOther = document.getElementById('religion_other_container');
+    const religionOtherInput = document.getElementById('religion_other');
     const sameAddressCheckbox = document.getElementById('same_address');
     const sectionLinks = Array.from(document.querySelectorAll('.enrollment-step'));
     const formSections = Array.from(document.querySelectorAll('[data-step-section]'));
@@ -2045,6 +2070,24 @@
         ageInput.value = age >= 0 ? String(age) : '';
     }
 
+    function toggleMotherTongueOther() {
+        const isOther = motherTongueSelect?.value === 'Other';
+        motherTongueOther?.classList.toggle('hidden', !isOther);
+        if (motherTongueOtherInput) {
+            motherTongueOtherInput.required = isOther;
+            motherTongueOtherInput.disabled = !isOther;
+        }
+    }
+
+    function toggleReligionOther() {
+        const isOther = religionSelect?.value === 'Other';
+        religionOther?.classList.toggle('hidden', !isOther);
+        if (religionOtherInput) {
+            religionOtherInput.required = isOther;
+            religionOtherInput.disabled = !isOther;
+        }
+    }
+
     clearFormDraft();
     initializeAddressSelectors();
     toggleSeniorFields();
@@ -2062,6 +2105,10 @@
     toggleYesNoDetails('ip_community', ipDetails);
     toggleYesNoDetails('four_ps_beneficiary', fourPsDetails);
     toggleYesNoDetails('pwd', pwdDetails);
+    motherTongueSelect?.addEventListener('change', toggleMotherTongueOther);
+    toggleMotherTongueOther();
+    religionSelect?.addEventListener('change', toggleReligionOther);
+    toggleReligionOther();
     setActiveStep(0);
     setBirthdateRestriction();
     })();

@@ -4,6 +4,8 @@ namespace App\Http\Requests\Student;
 
 use App\Models\Student;
 use App\Models\StudentApplication;
+use App\Models\MotherTongue;
+use App\Models\Religion;
 use App\Support\CapitalizesFormText;
 use App\Support\RejectsUnsafeFormCharacters;
 use Illuminate\Foundation\Http\FormRequest;
@@ -43,8 +45,16 @@ class UpdateStudentProfileRequest extends FormRequest
             'gender' => ['required', 'in:Male,Female'],
             'birthdate' => ['required', 'date', 'after_or_equal:'.StudentApplication::EARLIEST_BIRTHDATE],
             'birthplace' => ['required', 'string', 'max:255'],
-            'religion' => ['required', 'string', Rule::exists('religions', 'name')],
-            'mother_tongue' => ['required', 'string', 'max:255'],
+            'religion' => ['required', 'string', Rule::in([...Religion::names(), 'Other'])],
+            'religion_other' => [
+                Rule::requiredIf($this->input('religion') === 'Other'),
+                'nullable', 'string', 'max:255',
+            ],
+            'mother_tongue' => ['required', 'string', Rule::in([...MotherTongue::names(), 'Other'])],
+            'mother_tongue_other' => [
+                Rule::requiredIf($this->input('mother_tongue') === 'Other'),
+                'nullable', 'string', 'max:255',
+            ],
             'ip_community' => ['required', 'in:No,Yes'],
             'ip_details' => [
                 Rule::requiredIf($this->input('ip_community') === 'Yes'),

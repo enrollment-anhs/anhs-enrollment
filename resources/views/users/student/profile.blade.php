@@ -17,6 +17,16 @@
     $pwdValue = old('pwd', $profile?->has_disability ? 'Yes' : 'No');
     $profileBirthdateValue = old('birthdate', optional($application?->birthdate)->format('Y-m-d'));
     $profileComputedAge = $profileBirthdateValue ? \Illuminate\Support\Carbon::parse($profileBirthdateValue)->age : '';
+    $storedMotherTongue = $student?->mother_tongue;
+    $selectedMotherTongue = old('mother_tongue', $student?->motherTongueSelection?->motherTongue?->name
+        ?? ($student?->motherTongueSelection?->other_name ? 'Other' : (in_array($storedMotherTongue, \App\Models\MotherTongue::names(), true) ? $storedMotherTongue : (filled($storedMotherTongue) ? 'Other' : ''))));
+    $otherMotherTongue = old('mother_tongue_other', $student?->motherTongueSelection?->other_name
+        ?? ($selectedMotherTongue === 'Other' ? $storedMotherTongue : ''));
+    $storedReligion = $student?->religion;
+    $selectedReligion = old('religion', $student?->religionSelection?->religion?->name
+        ?? ($student?->religionSelection?->other_name ? 'Other' : (in_array($storedReligion, \App\Models\Religion::names(), true) ? $storedReligion : (filled($storedReligion) ? 'Other' : ''))));
+    $otherReligion = old('religion_other', $student?->religionSelection?->other_name
+        ?? ($selectedReligion === 'Other' ? $storedReligion : ''));
     $sameAddressDefault = $currentAddress && $permanentAddress
         && (string) $currentAddress->house_no === (string) $permanentAddress->house_no
         && (string) $currentAddress->street_name === (string) $permanentAddress->street_name
@@ -140,13 +150,26 @@
                                 <select id="religion" name="religion" class="{{ $fieldClass }}" required>
                                     <option value="">Select Religion</option>
                                     @foreach ($religions as $religion)
-                                        <option value="{{ $religion }}" @selected(old('religion', $student->religion) === $religion)>{{ $religion }}</option>
+                                        <option value="{{ $religion }}" @selected($selectedReligion === $religion)>{{ $religion }}</option>
                                     @endforeach
+                                    <option value="Other" @selected($selectedReligion === 'Other')>Other (please specify)</option>
                                 </select>
+                                <div id="religion_other_container" class="mt-2 hidden">
+                                    <input id="religion_other" type="text" name="religion_other" value="{{ $otherReligion }}" placeholder="Specify religion" class="{{ $fieldClass }}" data-capitalize autocapitalize="words">
+                                </div>
                             </div>
                             <div>
                                 <label class="{{ $labelClass }}" for="mother_tongue">Mother Tongue {!! $requiredMark !!}</label>
-                                <input id="mother_tongue" type="text" name="mother_tongue" value="{{ old('mother_tongue', $student->mother_tongue) }}" class="{{ $fieldClass }}" data-capitalize required autocapitalize="words">
+                                <select id="mother_tongue" name="mother_tongue" class="{{ $fieldClass }}" required>
+                                    <option value="">Select Mother Tongue</option>
+                                    @foreach ($motherTongues as $motherTongue)
+                                        <option value="{{ $motherTongue }}" @selected($selectedMotherTongue === $motherTongue)>{{ $motherTongue }}</option>
+                                    @endforeach
+                                    <option value="Other" @selected($selectedMotherTongue === 'Other')>Other (please specify)</option>
+                                </select>
+                                <div id="mother_tongue_other_container" class="mt-2 hidden">
+                                    <input id="mother_tongue_other" type="text" name="mother_tongue_other" value="{{ $otherMotherTongue }}" placeholder="Specify mother tongue" class="{{ $fieldClass }}" data-capitalize autocapitalize="words">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -452,6 +475,12 @@
         });
 
         const sameAddress = document.getElementById('same_address');
+        const motherTongueSelect = document.getElementById('mother_tongue');
+        const motherTongueOther = document.getElementById('mother_tongue_other_container');
+        const motherTongueOtherInput = document.getElementById('mother_tongue_other');
+        const religionSelect = document.getElementById('religion');
+        const religionOther = document.getElementById('religion_other_container');
+        const religionOtherInput = document.getElementById('religion_other');
         const addressDataBaseUrl = @json(asset('data/addresspinas'));
         const currentFields = {
             curr_house_no: form.querySelector('[name="curr_house_no"]'),
@@ -509,6 +538,24 @@
             container.querySelectorAll('input').forEach((input) => {
                 input.required = isYes;
             });
+        }
+
+        function toggleMotherTongueOther() {
+            const isOther = motherTongueSelect?.value === 'Other';
+            motherTongueOther?.classList.toggle('hidden', !isOther);
+            if (motherTongueOtherInput) {
+                motherTongueOtherInput.required = isOther;
+                motherTongueOtherInput.disabled = !isOther;
+            }
+        }
+
+        function toggleReligionOther() {
+            const isOther = religionSelect?.value === 'Other';
+            religionOther?.classList.toggle('hidden', !isOther);
+            if (religionOtherInput) {
+                religionOtherInput.required = isOther;
+                religionOtherInput.disabled = !isOther;
+            }
         }
 
         function subscriberDigitsFromContact(value) {
@@ -973,6 +1020,10 @@
         toggleDetails('four_ps_beneficiary', 'four_ps_details_container');
         toggleDetails('ip_community', 'ip_details_container');
         toggleDetails('pwd', 'pwd_details_container');
+        motherTongueSelect?.addEventListener('change', toggleMotherTongueOther);
+        toggleMotherTongueOther();
+        religionSelect?.addEventListener('change', toggleReligionOther);
+        toggleReligionOther();
         initializeAddressSelectors();
     })();
 </script>

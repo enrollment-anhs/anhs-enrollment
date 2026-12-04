@@ -12,6 +12,7 @@ use App\Models\GradeStatus;
 use App\Models\GradingSemester;
 use App\Models\GradingTerm;
 use App\Models\Religion;
+use App\Models\MotherTongue;
 use App\Models\Student;
 use App\Models\StudentAddress;
 use App\Models\StudentApplication;
@@ -63,6 +64,8 @@ class StudentDashboardController extends Controller
         $student = $request->user();
         $student?->load([
             'profile',
+            'religionSelection.religion',
+            'motherTongueSelection.motherTongue',
             'guardians',
             'addresses',
             'enrollments' => function ($query) {
@@ -86,6 +89,7 @@ class StudentDashboardController extends Controller
             'currentEnrollment' => $currentEnrollment,
             'activeYear' => $activeYear,
             'religions' => Religion::options(),
+            'motherTongues' => MotherTongue::options(),
             'suffixOptions' => StudentApplication::suffixOptions(),
             'earliestBirthdate' => StudentApplication::EARLIEST_BIRTHDATE,
         ]);
@@ -116,9 +120,16 @@ class StudentDashboardController extends Controller
                 'sex' => strtolower($validated['gender']),
                 'birthdate' => $validated['birthdate'],
                 'birthplace' => $validated['birthplace'],
-                'mother_tongue' => $validated['mother_tongue'],
-                'religion' => $validated['religion'],
+                'mother_tongue' => $validated['mother_tongue'] === 'Other'
+                    ? $validated['mother_tongue_other']
+                    : $validated['mother_tongue'],
+                'religion' => $validated['religion'] === 'Other'
+                    ? $validated['religion_other']
+                    : $validated['religion'],
             ]);
+
+            \App\Support\StudentEnrollmentRegistrar::syncReligion($student->id, $validated);
+            \App\Support\StudentEnrollmentRegistrar::syncMotherTongue($student->id, $validated);
 
             StudentProfile::query()->updateOrCreate(
                 ['student_ID' => $student->id],

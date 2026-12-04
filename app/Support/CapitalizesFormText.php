@@ -13,6 +13,8 @@ class CapitalizesFormText
         'last_name',
         'birthplace',
         'mother_tongue',
+        'mother_tongue_other',
+        'religion_other',
         'last_school_attended',
         'father_fname',
         'father_mname',
